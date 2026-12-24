@@ -20,6 +20,16 @@ class Dashboard_v2 extends CI_Controller {
             }
             redirect('login');
         }
+        if ((int) $this->session->userdata('cr_is_admin') !== 1) {
+            if ($this->input->is_ajax_request()) {
+                $this->output
+                     ->set_status_header(403)
+                     ->set_content_type('application/json')
+                     ->set_output(json_encode(array('error' => 'Access denied. Admin only.')));
+                exit;
+            }
+            redirect('dash');
+        }
         $this->load->model('Dashboard_v2_model', 'dash_v2');
     }
 

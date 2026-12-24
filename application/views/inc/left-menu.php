@@ -16,7 +16,9 @@
       <!-- sidebar menu: : style can be found in sidebar.less -->
       <ul class="sidebar-menu" data-widget="tree"> 
         <li <?php if($this->uri->segment(1, 0) === 'dash') echo 'class="active"'; ?>><a href="<?php echo site_url('dash') ?>"><i class="fa fa-dashboard"></i> <span>Dashboard</span></a></li>
+        <?php if($this->session->userdata('cr_is_admin') == 1) { ?>
         <li <?php if($this->uri->segment(1, 0) === 'dash-v2') echo 'class="active"'; ?>><a href="<?php echo site_url('dash-v2') ?>"><i class="fa fa-line-chart"></i> <span>Dashboard v2</span><span class="pull-right-container"><small class="label pull-right bg-green">NEW</small></span></a></li>
+        <?php } ?>
         <?php if(($this->session->userdata('cr_is_admin') == 1) || ($this->session->userdata('cr_is_admin') == 2 )) { ?> 
         <li class="treeview <?php if(in_array($this->uri->segment(1, 0),array('pattern-list','pattern-in-out-list-v2'))) echo 'active'; ?>">
           <a href="#">

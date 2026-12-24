@@ -89,11 +89,18 @@
 }
 
 .v2-filters .form-control {
+  width: auto;
+  flex: 0 0 auto;
   height: 30px;
   padding: 3px 8px;
   font-size: 12px;
   border-radius: 6px;
   border-color: #cbd5e1;
+}
+
+.v2-filters input[type="date"].form-control {
+  width: 132px;
+  max-width: 132px;
 }
 
 .v2-presets .btn {
