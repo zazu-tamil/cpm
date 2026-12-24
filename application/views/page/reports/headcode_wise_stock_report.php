@@ -19,14 +19,14 @@
                  <div class="form-group col-md-3">
                     <label>Customer</label>
                       <div class="input-group">
-                        <?php echo form_dropdown('srch_customer_id',array('' => 'All Customer') + $customer_opt  ,set_value('srch_customer_id') ,' id="srch_customer_id" class="form-control" required="true" ');?> 
+                        <?php echo form_dropdown('srch_customer_id',array('' => 'Select Customer') + $customer_opt  ,set_value('srch_customer_id') ,' id="srch_customer_id" class="form-control" required="true" ');?> 
                             
                       </div>                                   
                  </div>  
                  <div class="form-group col-md-3">
                     <label>Pattern</label>
                       <div class="input-group">
-                        <?php echo form_dropdown('srch_pattern_id',array('' => 'All Pattern') + $pattern_opt ,set_value('srch_pattern_id') ,' id="srch_pattern_id" class="form-control" required="true"');?> 
+                        <?php echo form_dropdown('srch_pattern_id',array('' => 'Select Pattern') + $pattern_opt ,set_value('srch_pattern_id') ,' id="srch_pattern_id" class="form-control" required="true"');?> 
                             
                       </div>                                   
                  </div> 
@@ -81,10 +81,10 @@
                                 $tot_despatch_qty += $info['despatch_qty'];
                          ?>
                             <tr>
-                                <td><?php echo $info['planning_date']; ?></td>
+                                <td><?php echo (!empty($info['planning_date']) && $info['planning_date'] !== '0000-00-00') ? date('d-M-Y', strtotime($info['planning_date'])) : ''; ?></td>
                                 <td><?php echo $info['shift']; ?></td>
                                 <td><?php echo $info['heat_code']; ?></td>
-                                <td class="text-sm"><?php echo str_replace(',','',$info['qc_info']); ?></td>
+                                <td class="text-sm"><?php echo str_replace(',','',(string) ($info['qc_info'] ?? '')); ?></td>
                                 <td class="text-right"><?php echo $info['produced_qty']; ?></td>
                                 <td class="text-right"><?php echo $info['rejection_qty']; ?></td>
                                 <td class="text-right"><?php echo $info['despatch_qty']; ?></td>
