@@ -87,7 +87,7 @@
         <!-- ./col -->
         <div class="col-lg-3 col-xs-6">
           <!-- small box -->
-          <div class="small-box bg-green">
+          <div class="small-box bg-olive-active">
             <div class="inner">
               <h3><?php echo number_format((array_sum($despatch) /1000),3); ?></h3>
 
@@ -98,6 +98,40 @@
             </div> 
           </div>
         </div>
+        
+        <div class="col-lg-3 col-xs-6">
+          <!-- small box -->
+          <div class="small-box bg-orange">
+            <div class="inner">
+              <h3><?php 
+              if(isset($rejection[date('Y-m-d')]))
+                echo number_format(($rejection[date('Y-m-d')] /1000),3);
+              else 
+                echo '0.000';
+              ?></h3>
+
+              <p>Today's Rejection</p>
+            </div>
+            <div class="icon">
+              <i class="fa fa-recycle"></i>
+            </div>  
+          </div>
+        </div>
+        <!-- ./col -->
+        <div class="col-lg-3 col-xs-6">
+          <!-- small box -->
+          <div class="small-box bg-maroon-gradient">
+            <div class="inner">
+              <h3><?php echo number_format((array_sum($rejection) /1000),3); ?></h3>
+
+              <p>Total Rejection [ <?php echo date("M");?> ]</p>
+            </div>
+            <div class="icon">
+              <i class="fa fa-recycle"></i>
+            </div> 
+          </div>
+        </div>
+        
       </div>
       <!-- /.row -->
       <!-- Main row -->
@@ -249,11 +283,11 @@
                     ?>
                     <tr>
                         <td><?php echo date('M d,Y', strtotime($dat)) ;?></td>
-                        <td class="text-right"><?php echo number_format($info['planned_box'],0);?></td> 
-                        <td class="text-right"><?php echo number_format($info['produced_box'],0);?></td> 
-                        <td class="text-right"><?php echo number_format($info['efficiency'],2);?></td> 
+                        <td class="text-right"><?php echo number_format(($info['planned_box'] ?? 0),0);?></td> 
+                        <td class="text-right"><?php echo number_format(($info['produced_box'] ?? 0),0);?></td> 
+                        <td class="text-right"><?php echo number_format(($info['efficiency'] ?? 0),2);?></td> 
                        
-                    </tr>
+                    </tr> 
                     <?php } ?> 
                     <tr>
                         <th> Total</th>

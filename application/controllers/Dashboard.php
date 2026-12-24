@@ -6,16 +6,8 @@ class Dashboard extends CI_Controller {
 	 
 	public function index()
 	{
-	   
-       
-        
-        $sql = "update melting_item_info as c left join work_planning_info as a on c.work_planning_id = a.work_planning_id left join pattern_info as b on b.pattern_id = a.pattern_id set c.produced_qty = (c.pouring_box * b.no_of_cavity) where a.status != 'Delete' and ((c.pouring_box * b.no_of_cavity) !=  c.produced_qty )";
-        $this->db->query($sql);
-        
-        
-        $sql = "update work_order_info as a set a.`status` = 'Close' where a.`status` != 'Delete' and DATEDIFF(now(),a.order_date) >= 90";
-        $this->db->query($sql);
-        
+        // Legacy mutating UPDATE queries moved to Maintenance::sync_dashboard_data()
+        // Run via CLI: php index.php maintenance sync_dashboard_data
         $data = array();   
       /*  
       $sql = "

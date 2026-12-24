@@ -147,6 +147,9 @@ $route['transporter-list'] = 'master/transporter_list';
 
 
 $route['dash'] = 'dashboard';
+$route['dash-v2'] = 'dashboard_v2';
+$route['dash-v2/api-data'] = 'dashboard_v2/api_data';
+$route['maintenance/sync-dashboard-data'] = 'maintenance/sync_dashboard_data';
 $route['get-data'] = 'general/get_data';
 $route['update-data'] = 'general/update_data';
 $route['insert-data'] = 'general/insert_data';
