@@ -19,26 +19,26 @@
                  <div class="form-group col-md-3">
                     <label>Customer</label>
                       <div class="input-group">
-                        <?php echo form_dropdown('srch_customer_id',array('' => 'Select Customer') + $customer_opt  ,set_value('srch_customer_id') ,' id="srch_customer_id" class="form-control" required="true" ');?> 
+                        <?php echo form_dropdown('srch_customer_id',array('' => 'Select Customer') + (!empty($customer_opt) ? $customer_opt : array())  ,set_value('srch_customer_id') ,' id="srch_customer_id" class="form-control" required="true" ');?> 
                             
                       </div>                                   
                  </div>  
                  <div class="form-group col-md-3">
                     <label>Pattern</label>
                       <div class="input-group">
-                        <?php echo form_dropdown('srch_pattern_id',array('' => 'Select Pattern') + $pattern_opt ,set_value('srch_pattern_id') ,' id="srch_pattern_id" class="form-control" required="true"');?> 
+                        <?php echo form_dropdown('srch_pattern_id',array('' => 'Select Pattern') + (!empty($pattern_opt) ? $pattern_opt : array()) ,set_value('srch_pattern_id') ,' id="srch_pattern_id" class="form-control" required="true"');?> 
                             
                       </div>                                   
                  </div> 
                  <div class="form-group col-md-2 text-left">
                     <br />
-                    <button class="btn btn-success" name="btn_show" value="Show Reports'"><i class="fa fa-search"></i> Show Reports</button>
+                    <button class="btn btn-success" name="btn_show" value="Show Reports"><i class="fa fa-search"></i> Show Reports</button>
                 </div>
              </div>  
             </form>
          </div> 
          </div> 
-         <?php if(($submit_flg)) { ?>         
+         <?php if(!empty($submit_flg)) { ?>         
          <div class="box box-success"> 
             <div class="box-header with-border">
               <h3 class="box-title text-white">Headcode wise Stock Report</h3> 
@@ -75,20 +75,24 @@
                             $tot_rejection_qty = 0; 
                             $tot_despatch_qty = 0; 
                             foreach($info2 as $info) {  
-                                $tot_qty += $info['stock_qty'];
-                                $tot_produced_qty += $info['produced_qty'];
-                                $tot_rejection_qty += $info['rejection_qty'];
-                                $tot_despatch_qty += $info['despatch_qty'];
+                                $stock_qty     = (float) ($info['stock_qty'] ?? 0);
+                                $produced_qty  = (float) ($info['produced_qty'] ?? 0);
+                                $rejection_qty = (float) ($info['rejection_qty'] ?? 0);
+                                $despatch_qty  = (float) ($info['despatch_qty'] ?? 0);
+                                $tot_qty           += $stock_qty;
+                                $tot_produced_qty  += $produced_qty;
+                                $tot_rejection_qty += $rejection_qty;
+                                $tot_despatch_qty  += $despatch_qty;
                          ?>
                             <tr>
                                 <td><?php echo (!empty($info['planning_date']) && $info['planning_date'] !== '0000-00-00') ? date('d-M-Y', strtotime($info['planning_date'])) : ''; ?></td>
-                                <td><?php echo $info['shift']; ?></td>
-                                <td><?php echo $info['heat_code']; ?></td>
+                                <td><?php echo $info['shift'] ?? ''; ?></td>
+                                <td><?php echo $info['heat_code'] ?? ''; ?></td>
                                 <td class="text-sm"><?php echo str_replace(',','',(string) ($info['qc_info'] ?? '')); ?></td>
-                                <td class="text-right"><?php echo $info['produced_qty']; ?></td>
-                                <td class="text-right"><?php echo $info['rejection_qty']; ?></td>
-                                <td class="text-right"><?php echo $info['despatch_qty']; ?></td>
-                                <td class="text-right"><?php echo $info['stock_qty']; ?></td>
+                                <td class="text-right"><?php echo $produced_qty; ?></td>
+                                <td class="text-right"><?php echo $rejection_qty; ?></td>
+                                <td class="text-right"><?php echo $despatch_qty; ?></td>
+                                <td class="text-right"><?php echo $stock_qty; ?></td>
                             </tr> 
                         <?php }  ?>
                             <tr>
