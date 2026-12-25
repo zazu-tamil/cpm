@@ -8510,18 +8510,19 @@ class Reports extends CI_Controller {
             echo "<h3 style='color:red;'>Permission Denied</h3>"; exit;
         } */
         	    
-        $data['js'] = 'headcode-stock-report.inc'; 
-        $data['is_admin'] = ((int) $this->session->userdata('cr_is_admin') === 1);
+        $data['js'] = 'reports.inc'; 
         $data['submit_flg'] = false; 
         
         
         if(isset($_POST['srch_from_date'])) {
-        $data['srch_from_date'] = $srch_from_date = $this->input->post('srch_from_date'); 
-        $data['srch_to_date'] = $srch_to_date = $this->input->post('srch_to_date'); 
-        
-        }  else {
-        $data['srch_from_date'] = $srch_from_date = '';
-        $data['srch_to_date'] = $srch_to_date = ''; 
+            $data['srch_from_date'] = $srch_from_date = $this->input->post('srch_from_date'); 
+            $data['srch_to_date'] = $srch_to_date = $this->input->post('srch_to_date'); 
+            if (!empty($srch_from_date)) {
+                $data['submit_flg'] = true;
+            }
+        } else {
+            $data['srch_from_date'] = $srch_from_date = '';
+            $data['srch_to_date'] = $srch_to_date = ''; 
         }
         
         
