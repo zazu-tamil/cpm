@@ -8104,7 +8104,8 @@ class Reports extends CI_Controller {
             echo "<h3 style='color:red;'>Permission Denied</h3>"; exit;
         } */
         	    
-        $data['js'] = 'reports.inc'; 
+        $data['js'] = 'headcode-stock-report.inc'; 
+        $data['is_admin'] = ((int) $this->session->userdata('cr_is_admin') === 1);
         $data['submit_flg'] = false; 
        
       
@@ -8179,6 +8180,7 @@ class Reports extends CI_Controller {
             f.pattern_item as item,
             a.planned_box ,
             b.melting_heat_log_id,
+            b.item_src,
             concat(e.heat_code,e.days_heat_no) as heat_code,
             b.produced_qty,
             ifnull(c.rejection_qty,0) as rejection_qty ,
@@ -8186,14 +8188,26 @@ class Reports extends CI_Controller {
             (b.produced_qty - (ifnull(c.rejection_qty,0) + ifnull(d.despatch_qty,0))) as stock_qty ,
             c.qc_info
             from work_planning_info as a  
-            left join ( select p.work_planning_id , p.melting_heat_log_id, sum(p.produced_qty) as produced_qty from melting_item_info as p where p.`status` = 'Active' group by p.work_planning_id , p.melting_heat_log_id ) as b on b.work_planning_id = a.work_planning_id
+            left join (
+                select u.work_planning_id, u.melting_heat_log_id, sum(u.produced_qty) as produced_qty, max(u.item_src) as item_src
+                from (
+                    select p.work_planning_id, p.melting_heat_log_id, p.produced_qty, 'Parent' as item_src
+                    from melting_item_info as p
+                    where p.`status` = 'Active'
+                    union all
+                    select mc.work_planning_id, mc.melting_heat_log_id, mc.produced_qty, 'Child' as item_src
+                    from melting_child_item_info as mc
+                    where mc.`status` = 'Active'
+                ) as u
+                group by u.work_planning_id, u.melting_heat_log_id
+            ) as b on b.work_planning_id = a.work_planning_id
             left join (select q.work_planning_id, q.melting_heat_log_id ,sum(q.rejection_qty) as rejection_qty , group_concat(q.qc_date,' || Qty: ' ,q.rejection_qty ) as qc_info from qc_inspection_info as q where q.`status` = 'Active' group by q.work_planning_id, q.melting_heat_log_id) as c on c.work_planning_id = a.work_planning_id and c.melting_heat_log_id = b.melting_heat_log_id 
             left join ( select  r.work_planning_id , r.melting_heat_log_id , sum(r.qty) as despatch_qty from heatcode_despatch_info as r where r.`status` = 'Active' and r.melting_heat_log_id > 0 and r.heat_code != '' and r.work_planning_id > 0 group by r.work_planning_id , r.melting_heat_log_id ) as d on d.work_planning_id = a.work_planning_id and d.melting_heat_log_id = b.melting_heat_log_id
             left join melting_heat_log_info as e on e.melting_heat_log_id = b.melting_heat_log_id
             left join pattern_info as f on f.pattern_id = a.pattern_id
             left join customer_info as g on g.customer_id= a.customer_id
             where a.status != 'Delete'
-            and b.melting_heat_log_id != ''            
+            and b.melting_heat_log_id IS NOT NULL and b.melting_heat_log_id > 0            
             "; 
 			
 			// and (b.produced_qty - (ifnull(c.rejection_qty,0) + ifnull(d.despatch_qty,0))) > 0
@@ -8231,6 +8245,121 @@ class Reports extends CI_Controller {
         
         $this->load->view('page/reports/headcode_wise_stock_report',$data); 
 	} 
+
+    public function get_headcode_qc_details()
+    {
+        if (!$this->session->userdata('cr_logged_in')) {
+            $this->output->set_status_header(401)->set_content_type('application/json')
+                 ->set_output(json_encode(array('error' => 'Session expired.')));
+            return;
+        }
+
+        $wp_id = (int) $this->input->get_post('work_planning_id');
+        $mh_id = (int) $this->input->get_post('melting_heat_log_id');
+
+        $items = array();
+        if ($wp_id > 0 && $mh_id > 0) {
+            $items = $this->db->query("
+                SELECT
+                    q.qc_inspection_id,
+                    q.qc_date,
+                    q.rejection_group,
+                    q.rejection_type_id,
+                    COALESCE(rt.rejection_type_name, 'Unspecified') AS rejection_type_name,
+                    q.rejection_qty
+                FROM qc_inspection_info AS q
+                LEFT JOIN rejection_type_info AS rt ON rt.rejection_type_id = q.rejection_type_id
+                WHERE q.status = 'Active'
+                  AND q.work_planning_id = ?
+                  AND q.melting_heat_log_id = ?
+                ORDER BY q.qc_date DESC, q.qc_inspection_id DESC
+            ", array($wp_id, $mh_id))->result_array();
+        }
+
+        $rtRows = $this->db->query("
+            SELECT rejection_type_id, COALESCE(NULLIF(TRIM(rejection_group), ''), 'Other') AS rejection_group, rejection_type_name, rej_code
+            FROM rejection_type_info
+            WHERE status = 'Active'
+            ORDER BY rejection_group ASC, rejection_type_name ASC
+        ")->result_array();
+
+        $this->output
+             ->set_content_type('application/json')
+             ->set_output(json_encode(array(
+                 'is_admin'        => ((int) $this->session->userdata('cr_is_admin') === 1),
+                 'items'           => $items,
+                 'rejection_types' => $rtRows,
+             )));
+    }
+
+    public function update_headcode_qc_item()
+    {
+        if (!$this->session->userdata('cr_logged_in')) {
+            $this->output->set_status_header(401)->set_content_type('application/json')
+                 ->set_output(json_encode(array('error' => 'Session expired.')));
+            return;
+        }
+        if ((int) $this->session->userdata('cr_is_admin') !== 1) {
+            $this->output->set_status_header(403)->set_content_type('application/json')
+                 ->set_output(json_encode(array('error' => 'Admin access required to edit rejection details.')));
+            return;
+        }
+
+        $qc_id   = (int) $this->input->post('qc_inspection_id');
+        $rt_id   = (int) $this->input->post('rejection_type_id');
+        $rej_qty = (float) ($this->input->post('rejection_qty') ?? -1);
+
+        if ($qc_id <= 0 || $rt_id <= 0 || $rej_qty < 0) {
+            $this->output->set_status_header(400)->set_content_type('application/json')
+                 ->set_output(json_encode(array('error' => 'Invalid rejection ID, type, or quantity.')));
+            return;
+        }
+
+        $rtRow = $this->db->query(
+            "SELECT rejection_group FROM rejection_type_info WHERE rejection_type_id = ? AND status = 'Active' LIMIT 1",
+            array($rt_id)
+        )->row_array();
+        if (empty($rtRow)) {
+            $this->output->set_status_header(400)->set_content_type('application/json')
+                 ->set_output(json_encode(array('error' => 'Selected rejection type not found.')));
+            return;
+        }
+
+        $qcRow = $this->db->query(
+            "SELECT work_planning_id, melting_heat_log_id FROM qc_inspection_info WHERE qc_inspection_id = ? AND status = 'Active' LIMIT 1",
+            array($qc_id)
+        )->row_array();
+        if (empty($qcRow)) {
+            $this->output->set_status_header(404)->set_content_type('application/json')
+                 ->set_output(json_encode(array('error' => 'QC inspection record not found.')));
+            return;
+        }
+
+        $this->db->where('qc_inspection_id', $qc_id);
+        $this->db->update('qc_inspection_info', array(
+            'rejection_type_id' => $rt_id,
+            'rejection_group'   => $rtRow['rejection_group'],
+            'rejection_qty'     => $rej_qty,
+            'updated_by'        => (int) $this->session->userdata('cr_user_id'),
+            'updated_datetime'  => date('Y-m-d H:i:s'),
+        ));
+
+        $totRow = $this->db->query(
+            "SELECT IFNULL(SUM(rejection_qty), 0) AS total_rej FROM qc_inspection_info WHERE status = 'Active' AND work_planning_id = ? AND melting_heat_log_id = ?",
+            array((int) $qcRow['work_planning_id'], (int) $qcRow['melting_heat_log_id'])
+        )->row_array();
+
+        $this->output
+             ->set_content_type('application/json')
+             ->set_output(json_encode(array(
+                 'status'                => 'ok',
+                 'qc_inspection_id'      => $qc_id,
+                 'work_planning_id'      => (int) $qcRow['work_planning_id'],
+                 'melting_heat_log_id'   => (int) $qcRow['melting_heat_log_id'],
+                 'total_rejection_qty'   => (float) ($totRow['total_rej'] ?? 0),
+                 'rejection_group'       => $rtRow['rejection_group'],
+             )));
+    }
 	
 	public function customer_pattern_list()
 	{
@@ -8335,7 +8464,8 @@ class Reports extends CI_Controller {
             echo "<h3 style='color:red;'>Permission Denied</h3>"; exit;
         } */
         	    
-        $data['js'] = 'reports.inc'; 
+        $data['js'] = 'headcode-stock-report.inc'; 
+        $data['is_admin'] = ((int) $this->session->userdata('cr_is_admin') === 1);
         $data['submit_flg'] = false; 
         
         

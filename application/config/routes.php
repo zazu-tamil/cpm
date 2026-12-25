@@ -80,6 +80,8 @@ $route['inward-testing'] = 'purchase/inward_testing_register';
 $route['production-note'] = 'reports/production_report';
 
 $route['headcode-wise-stock-report'] = 'reports/headcode_wise_stock_report';
+$route['reports/get-headcode-qc-details'] = 'reports/get_headcode_qc_details';
+$route['reports/update-headcode-qc-item'] = 'reports/update_headcode_qc_item';
 
 $route['core-maker-reports'] = 'reports/core_maker_reports';
 $route['core-stock-reports'] = 'reports/core_stock_reports';
