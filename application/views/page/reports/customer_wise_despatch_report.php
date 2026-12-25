@@ -52,9 +52,15 @@
                       </div>                                   
                  </div>
                  <div class="form-group col-md-3">
+                    <label>Grade Master</label>
+                      <div class="input-group">
+                        <?php echo form_dropdown('srch_grade_master_id',array('' => 'All Grade Master') + (!empty($grade_master_opt) ? $grade_master_opt : array()) ,set_value('srch_grade_master_id', $srch_grade_master_id ?? '') ,' id="srch_grade_master_id" class="form-control" ');?> 
+                      </div>                                   
+                 </div>
+                 <div class="form-group col-md-3">
                     <label>Sub Contractor[Machining]</label>
                       <div class="input-group">
-                        <?php echo form_dropdown('srch_sub_contractor_id',array('' => 'All Sub-Contractor[Machining]') + $sub_contractor_opt  ,set_value('srch_sub_contractor_id') ,' id="srch_customer_id" class="form-control" ');?> 
+                        <?php echo form_dropdown('srch_sub_contractor_id',array('' => 'All Sub-Contractor[Machining]') + $sub_contractor_opt  ,set_value('srch_sub_contractor_id') ,' id="srch_sub_contractor_id" class="form-control" ');?> 
                             
                       </div>                                   
                  </div>  
@@ -88,43 +94,57 @@
                     </thead>
                     <tbody>
                         <?php  
-                         $tot1['qty'] = $tot1['wt'] = 0; 
-                        foreach($record_list as $cust => $info1) {  
+                         $grand['qty'] = $grand['wt'] = 0; 
+                        foreach($record_list as $gm_name => $cust_list) {  
+                            $gm_tot['qty'] = $gm_tot['wt'] = 0;
                         ?>
+                            <tr class="bg-gray">
+                                <th colspan="7" class="text-red">Grade Master : <?php echo html_escape($gm_name); ?></th>
+                            </tr>
+                            <?php foreach($cust_list as $cust => $info1) { ?>
                             <tr>
-                                <th colspan="7" class="text-blue">Customer : <?php echo $cust; ?></th>
+                                <th colspan="7" class="text-blue">Customer : <?php echo html_escape($cust); ?></th>
                             </tr>
                             <?php  
                              $tot['qty'] = $tot['wt'] = 0;
                             foreach($info1 as $j => $info) {  
-                                $tot['qty'] += $info['qty'];
-                                $tot['wt'] += $info['wt'];
+                                $q = (float) ($info['qty'] ?? 0);
+                                $w = (float) ($info['wt'] ?? 0);
+                                $tot['qty'] += $q;
+                                $tot['wt']  += $w;
                             ?>
                             <tr>
-                                <td><?php echo date('d-m-Y', strtotime($info['despatch_date'])); ?></td>
-                                <td><?php echo $info['dc_no']?></td>
-                                <td><?php echo $info['invoice_no']?></td>
-                                <td><?php echo $info['sub_contractor']?></td>
-                                <td><?php echo $info['item']?></td>
-                                <td class="text-right"><?php echo number_format($info['qty'],0);?></td>
-                                <td class="text-right"><?php echo number_format($info['wt'],3);?></td>
+                                <td><?php echo (!empty($info['despatch_date']) && $info['despatch_date'] !== '0000-00-00') ? date('d-m-Y', strtotime($info['despatch_date'])) : ''; ?></td>
+                                <td><?php echo $info['dc_no'] ?? ''?></td>
+                                <td><?php echo $info['invoice_no'] ?? ''?></td>
+                                <td><?php echo $info['sub_contractor'] ?? ''?></td>
+                                <td><?php echo $info['item'] ?? ''?></td>
+                                <td class="text-right"><?php echo number_format($q,0);?></td>
+                                <td class="text-right"><?php echo number_format($w,3);?></td>
                             </tr>
-                            <?php 
-                                
-                            } ?>
+                            <?php } ?>
                             <tr>
-                                <th colspan="5">Total</th>
+                                <th colspan="5">Total (<?php echo html_escape($cust); ?>)</th>
                                 <th class="text-right"><?php echo number_format($tot['qty'],0);?></th>
                                 <th class="text-right"><?php echo number_format($tot['wt'],3);?></th>
                             </tr>
+                            <?php 
+                                $gm_tot['qty'] += $tot['qty'];
+                                $gm_tot['wt']  += $tot['wt'];
+                            } ?>
+                            <tr class="bg-warning">
+                                <th colspan="5">Grade Master Total (<?php echo html_escape($gm_name); ?>)</th>
+                                <th class="text-right"><?php echo number_format($gm_tot['qty'],0);?></th>
+                                <th class="text-right"><?php echo number_format($gm_tot['wt'],3);?></th>
+                            </tr>
                         <?php 
-                                $tot1['qty'] += $tot['qty'];
-                                $tot1['wt'] += $tot['wt'];
+                                $grand['qty'] += $gm_tot['qty'];
+                                $grand['wt']  += $gm_tot['wt'];
                         } ?>
                             <tr>
                                 <th colspan="5">Cumulative</th>
-                                <th class="text-right"><?php echo number_format($tot1['qty'],0);?></th>
-                                <th class="text-right"><?php echo number_format($tot1['wt'],3);?></th>
+                                <th class="text-right"><?php echo number_format($grand['qty'],0);?></th>
+                                <th class="text-right"><?php echo number_format($grand['wt'],3);?></th>
                             </tr>
                     </tbody>
                     </table>

@@ -586,6 +586,11 @@ class Reports extends CI_Controller {
        } else {
          $data['srch_sub_contractor_id'] = $srch_sub_contractor_id = '';
        }
+       if(isset($_POST['srch_grade_master_id'])) {
+         $data['srch_grade_master_id'] = $srch_grade_master_id = $this->input->post('srch_grade_master_id'); 
+       } else {
+         $data['srch_grade_master_id'] = $srch_grade_master_id = '';
+       }
         
        
        if(!empty($srch_from_date) && !empty($srch_to_date)   ){
@@ -628,6 +633,17 @@ class Reports extends CI_Controller {
         {
             $data['sub_contractor_opt'][$row['sub_contractor_id']] = $row['company_name'];     
         }
+
+        $gmRows = $this->db->query("
+            select grade_master_id, grade_master_name
+            from grade_master
+            where status = 'Active'
+            order by grade_master_name asc
+        ")->result_array();
+        $data['grade_master_opt'] = array();
+        foreach ($gmRows as $gmr) {
+            $data['grade_master_opt'][$gmr['grade_master_id']] = $gmr['grade_master_name'];
+        }
         
         
         
@@ -658,8 +674,10 @@ class Reports extends CI_Controller {
          
          
         
+        $params = array($srch_from_date, $srch_to_date);
         $sql ="
             select 
+            COALESCE(gm.grade_master_name, 'Unassigned') as grade_master_name,
             a.despatch_date,
             a.dc_no,
             a.invoice_no,
@@ -674,34 +692,36 @@ class Reports extends CI_Controller {
             left join customer_info as c on c.customer_id=a.customer_id
             left join sub_contractor_info as d on d.sub_contractor_id = b.machining_sub_contractor_id
             left join pattern_info as e on e.pattern_id = b.pattern_id
+            left join grade_info as gi on gi.grade_id = e.grade
+            left join grade_master as gm on gm.grade_master_id = gi.grade_master_id
             where a.`status` = 'Active'  and b.`status` = 'Active' 
-            and a.despatch_date between '" . $srch_from_date . "' and  '". $srch_to_date ."'";
+            and a.despatch_date between ? and ?";
             if(!empty($srch_customer_id) ){
-                $sql.=" and a.customer_id = '". $srch_customer_id ."'"; 
+                $sql .= " and a.customer_id = ?";
+                $params[] = (int) $srch_customer_id;
             }
             if(!empty($srch_pattern_id) ){
-              $sql.=" and b.pattern_id = '". $srch_pattern_id ."'";
+                $sql .= " and b.pattern_id = ?";
+                $params[] = (int) $srch_pattern_id;
             }
             if(!empty($srch_sub_contractor_id) ){
-              $sql.=" and b.machining_sub_contractor_id = '". $srch_sub_contractor_id ."'";
+                $sql .= " and b.machining_sub_contractor_id = ?";
+                $params[] = (int) $srch_sub_contractor_id;
+            }
+            if(!empty($srch_grade_master_id) ){
+                $sql .= " and gi.grade_master_id = ?";
+                $params[] = (int) $srch_grade_master_id;
             }
             
-            $sql.=" order by c.company_name , a.despatch_date ,a.dc_no, d.company_name , e.pattern_item  ";
+            $sql .= " order by gm.grade_master_name , c.company_name , a.despatch_date ,a.dc_no, d.company_name , e.pattern_item  ";
         
-        /*
-        echo "<pre>";
-        echo $sql;
-        echo "</pre>"; */
-        
-        
-        $query = $this->db->query($sql);
+        $query = $this->db->query($sql, $params);
         
         $data['record_list'] = array();
        
         foreach ($query->result_array() as $row)
         {
-            $data['record_list'][$row['customer']][] = $row;     
-            //$data['record_list'][$row['customer']][] = $row;     
+            $data['record_list'][$row['grade_master_name']][$row['customer']][] = $row;     
         }
         
          
@@ -749,6 +769,11 @@ class Reports extends CI_Controller {
        } else {
          $data['srch_sub_contractor_id'] = $srch_sub_contractor_id = '';
        }
+       if(isset($_POST['srch_grade_master_id'])) {
+         $data['srch_grade_master_id'] = $srch_grade_master_id = $this->input->post('srch_grade_master_id'); 
+       } else {
+         $data['srch_grade_master_id'] = $srch_grade_master_id = '';
+       }
         
        
        if(!empty($srch_from_date) && !empty($srch_to_date)   ){
@@ -790,6 +815,17 @@ class Reports extends CI_Controller {
         foreach ($query->result_array() as $row)
         {
             $data['sub_contractor_opt'][$row['sub_contractor_id']] = $row['company_name'];     
+        }
+
+        $gmRows = $this->db->query("
+            select grade_master_id, grade_master_name
+            from grade_master
+            where status = 'Active'
+            order by grade_master_name asc
+        ")->result_array();
+        $data['grade_master_opt'] = array();
+        foreach ($gmRows as $gmr) {
+            $data['grade_master_opt'][$gmr['grade_master_id']] = $gmr['grade_master_name'];
         }
         
         
@@ -1390,6 +1426,17 @@ class Reports extends CI_Controller {
         foreach ($query->result_array() as $row)
         {
             $data['sub_contractor_opt'][$row['sub_contractor_id']] = $row['company_name'];     
+        }
+
+        $gmRows = $this->db->query("
+            select grade_master_id, grade_master_name
+            from grade_master
+            where status = 'Active'
+            order by grade_master_name asc
+        ")->result_array();
+        $data['grade_master_opt'] = array();
+        foreach ($gmRows as $gmr) {
+            $data['grade_master_opt'][$gmr['grade_master_id']] = $gmr['grade_master_name'];
         }
         
         
@@ -2774,7 +2821,10 @@ class Reports extends CI_Controller {
                 order by customer ,pattern_item , core_item
             "; */
 			
-			$op_sql = "
+            $srch_to_date_eff = !empty($srch_to_date) ? $srch_to_date : $srch_date;
+            $op_params = array($srch_date, $srch_date, $srch_date, $srch_date, $srch_date, $srch_date, $srch_date, $srch_date, $srch_date, $srch_date, $srch_to_date_eff, $srch_date, $srch_to_date_eff, $srch_date, $srch_to_date_eff);
+
+            $op_sql = "
         select 
             p.core_item_id,
             p.customer_id,
@@ -2787,12 +2837,11 @@ class Reports extends CI_Controller {
             sum(ifnull(p3.core_produced_qty,0)) as core_produced_qty,
             sum(ifnull(p4.produced_qty,0)) as produced_qty,
             p5.no_of_core,
-            '" .$srch_date. "' as op_stock_date,
-            ((ifnull(p2.stock_qty,0) + sum(ifnull(p3.core_produced_qty,0))) - (sum(ifnull(p4.produced_qty,0)))) as op_stock,
+            ? as op_stock_date,
+            ((ifnull(p2.stock_qty,0) + sum(ifnull(p3.core_produced_qty,0))) - (sum(ifnull(p4.produced_qty,0)) * ifnull(p.core_per_box, 1))) as op_stock,
             ifnull(q.curr_core_produced_qty,0) as curr_core_produced_qty,                          
-            ((ifnull(q1.curr_pouring_qty,0)) )as curr_pouring_qty ,
-            ((ifnull(q1.curr_pouring_qty,0)) * p.core_per_box )as curr_core_used
-			 		
+            (ifnull(q1.curr_pouring_qty,0)) as curr_pouring_qty ,
+            (ifnull(q1.curr_pouring_qty,0) * ifnull(p.core_per_box, 1)) as curr_core_used
             from core_item_info as p
                 left join (
                 select 
@@ -2801,21 +2850,28 @@ class Reports extends CI_Controller {
                 a.pattern_id,
                 a.core_item_id 
                 from core_floor_stock_info as a
-                where a.floor_stock_date <= '" .$srch_date. "'
+                where a.floor_stock_date <= ?
                 group by a.customer_id,a.pattern_id,a.core_item_id 
-                order by a.floor_stock_date, a.customer_id,a.pattern_id,a.core_item_id 
                 ) as p1 on p1.customer_id = p.customer_id and p1.pattern_id = p.pattern_id and p1.core_item_id = p.core_item_id 
-                left join  core_floor_stock_info as p2 on p2.customer_id = p.customer_id and p2.pattern_id = p.pattern_id and p2.core_item_id = p.core_item_id and p2.floor_stock_date = ifnull((select max(z.floor_stock_date) from core_floor_stock_info as z where z.core_item_id = p.core_item_id and z.floor_stock_date <= '" .$srch_date. "'),'2020-12-01')  
+                left join (
+                select
+                fs.customer_id,
+                fs.pattern_id,
+                fs.core_item_id,
+                fs.floor_stock_date,
+                sum(fs.stock_qty) as stock_qty
+                from core_floor_stock_info as fs
+                group by fs.customer_id, fs.pattern_id, fs.core_item_id, fs.floor_stock_date
+                ) as p2 on p2.customer_id = p.customer_id and p2.pattern_id = p.pattern_id and p2.core_item_id = p.core_item_id and p2.floor_stock_date = ifnull((select max(z.floor_stock_date) from core_floor_stock_info as z where z.core_item_id = p.core_item_id and z.floor_stock_date <= ?),'2020-12-01')  
                 left join (
                 select
                 b.customer_id,
                 b.pattern_id,
                 b.core_item_id,
-                sum((b.produced_qty - b.damage_qty  - b.m_damage_qty)) as core_produced_qty
+                sum((b.produced_qty - b.damage_qty - b.m_damage_qty)) as core_produced_qty
                 from core_plan_info as b 
-                where b.`status` = 'Active' and b.core_plan_date between ifnull((select max(z.floor_stock_date) from core_floor_stock_info as z where z.core_item_id = b.core_item_id and z.floor_stock_date <= '" .$srch_date. "'),'2020-12-01') and DATE_SUB('" .$srch_date. "',INTERVAL 1 day) 
+                where b.`status` = 'Active' and b.core_plan_date between ifnull((select max(z.floor_stock_date) from core_floor_stock_info as z where z.core_item_id = b.core_item_id and z.floor_stock_date <= ?),'2020-12-01') and DATE_SUB(?,INTERVAL 1 day) 
                 group by b.customer_id,b.pattern_id,b.core_item_id
-                order by b.customer_id,b.pattern_id,b.core_item_id
                 ) as p3 on p3.customer_id = p.customer_id and p3.pattern_id = p.pattern_id and p3.core_item_id = p.core_item_id   
                 left join (
                   select
@@ -2830,22 +2886,20 @@ class Reports extends CI_Controller {
                     a3.pattern_id,
                     sum(a2.produced_qty) as produced_qty 
                     from melting_heat_log_info as a1
-                    left join melting_item_info as a2 on a1.melting_heat_log_id = a2.melting_heat_log_id 
-                    left join work_planning_info as a3 on a3.work_planning_id = a2.work_planning_id
-                    where a1.`status` = 'Active' and a3.`status` != 'Delete' and a1.melting_date between ifnull((select max(z.floor_stock_date) from core_floor_stock_info as z where z.pattern_id = a3.pattern_id and z.floor_stock_date <= '" .$srch_date. "'),'2020-12-01') and DATE_SUB('" .$srch_date. "',INTERVAL 1 day)  
+                    inner join melting_item_info as a2 on a1.melting_heat_log_id = a2.melting_heat_log_id and a2.`status` = 'Active'
+                    inner join work_planning_info as a3 on a3.work_planning_id = a2.work_planning_id and a3.`status` != 'Delete'
+                    where a1.`status` = 'Active' and a1.melting_date between ifnull((select max(z.floor_stock_date) from core_floor_stock_info as z where z.pattern_id = a3.pattern_id and z.floor_stock_date <= ?),'2020-12-01') and DATE_SUB(?,INTERVAL 1 day)  
                     group by a3.customer_id, a3.pattern_id 
-                    order by a3.customer_id, a3.pattern_id 
-                    ) union all   (
+                    ) union all (
                     select  
                     a3.customer_id,
                     a3.pattern_id,
                     sum(a2.produced_qty) as produced_qty 
                     from melting_heat_log_info as a1
-                    left join melting_item_info as a2 on a1.melting_heat_log_id = a2.melting_heat_log_id 
-                    left join work_planning_info as a3 on a3.work_planning_id = a2.work_planning_id
-                    where a1.`status` = 'Active' and a3.`status` != 'Delete' and a1.melting_date between ifnull((select max(z.floor_stock_date) from core_floor_stock_info as z where z.pattern_id = a3.pattern_id and z.floor_stock_date <= '" .$srch_date. "'),'2020-12-01') and DATE_SUB('" .$srch_date. "',INTERVAL 1 day)  
+                    inner join melting_child_item_info as a2 on a1.melting_heat_log_id = a2.melting_heat_log_id and a2.`status` = 'Active'
+                    inner join work_planning_info as a3 on a3.work_planning_id = a2.work_planning_id and a3.`status` != 'Delete'
+                    where a1.`status` = 'Active' and a1.melting_date between ifnull((select max(z.floor_stock_date) from core_floor_stock_info as z where z.pattern_id = a3.pattern_id and z.floor_stock_date <= ?),'2020-12-01') and DATE_SUB(?,INTERVAL 1 day)  
                     group by a3.customer_id, a3.pattern_id 
-                    order by a3.customer_id, a3.pattern_id 
                     )
                  ) as qw
                  group by qw.customer_id ,qw.pattern_id  
@@ -2860,9 +2914,8 @@ class Reports extends CI_Controller {
                     b.core_item_id,
                     sum((b.produced_qty - b.damage_qty - b.m_damage_qty)) as curr_core_produced_qty
                     from core_plan_info as b 
-                    where b.`status` = 'Active' and b.core_plan_date between '" .$srch_date. "' and '" .$srch_to_date. "'
+                    where b.`status` = 'Active' and b.core_plan_date between ? and ?
                     group by b.customer_id,b.pattern_id,b.core_item_id
-                    order by b.customer_id,b.pattern_id,b.core_item_id 
                 ) as q on q.customer_id = p.customer_id and q.pattern_id = p.pattern_id and q.core_item_id = p.core_item_id
                 left join (
                    select
@@ -2877,46 +2930,39 @@ class Reports extends CI_Controller {
                         a3.pattern_id,
                         sum(a2.produced_qty) as curr_pouring_qty  
                         from melting_heat_log_info as a1
-                        left join melting_item_info as a2 on a1.melting_heat_log_id = a2.melting_heat_log_id 
-                        left join work_planning_info as a3 on a3.work_planning_id = a2.work_planning_id
-                         left join (select z.pattern_id , z.customer_id , count(z.core_item_id) as core_count from core_item_info as z where z.status = 'Active' group by z.pattern_id , z.customer_id) as a4 on a4.pattern_id = a3.pattern_id and a4.customer_id = a3.customer_id
-                        where a1.`status` = 'Active' and a3.`status` != 'Delete' and a1.planning_date between '" .$srch_date. "' and '" .$srch_to_date. "'
+                        inner join melting_item_info as a2 on a1.melting_heat_log_id = a2.melting_heat_log_id and a2.`status` = 'Active'
+                        inner join work_planning_info as a3 on a3.work_planning_id = a2.work_planning_id and a3.`status` != 'Delete'
+                        where a1.`status` = 'Active' and a1.melting_date between ? and ?
                         group by a3.customer_id, a3.pattern_id 
-                        order by a3.customer_id, a3.pattern_id 
                         ) union all (
                         select  
                         a3.customer_id,
                         a3.pattern_id,
                         sum(a2.produced_qty) as curr_pouring_qty  
                         from melting_heat_log_info as a1
-                        left join melting_child_item_info as a2 on a1.melting_heat_log_id = a2.melting_heat_log_id 
-                        left join work_planning_info as a3 on a3.work_planning_id = a2.work_planning_id
-                         left join (select z.pattern_id , z.customer_id , count(z.core_item_id) as core_count from core_item_info as z where z.status = 'Active' group by z.pattern_id , z.customer_id) as a4 on a4.pattern_id = a3.pattern_id and a4.customer_id = a3.customer_id
-                        where a1.`status` = 'Active' and a3.`status` != 'Delete' and a1.planning_date between '" .$srch_date. "' and '" .$srch_to_date. "'
+                        inner join melting_child_item_info as a2 on a1.melting_heat_log_id = a2.melting_heat_log_id and a2.`status` = 'Active'
+                        inner join work_planning_info as a3 on a3.work_planning_id = a2.work_planning_id and a3.`status` != 'Delete'
+                        where a1.`status` = 'Active' and a1.melting_date between ? and ?
                         group by a3.customer_id, a3.pattern_id 
-                        order by a3.customer_id, a3.pattern_id  
                         )
                     ) as qq 
                     group by qq.customer_id ,qq.pattern_id   
                 ) as q1 on q1.customer_id = p.customer_id and q1.pattern_id = p.pattern_id
                 where p.`status` = 'Active' ";
            if(!empty($srch_customer_id) ){
-                $op_sql.=" and p.customer_id = '". $srch_customer_id ."'"; 
+                $op_sql .= " and p.customer_id = ? ";
+                $op_params[] = (int) $srch_customer_id;
             }
             if(!empty($srch_pattern_id) ){
-              $op_sql.=" and p.pattern_id = '". $srch_pattern_id ."'";
+                $op_sql .= " and p.pattern_id = ? ";
+                $op_params[] = (int) $srch_pattern_id;
             }      
-           $op_sql .="     
+           $op_sql .= "     
                 group by p.customer_id, p.pattern_id, p.core_item_id
                 order by customer ,pattern_item , core_item
             ";
 			
-		    /*  	
-			echo "<pre>";
-			print_r($op_sql);   
-			echo "</pre>"; 
-            */
-            $query = $this->db->query($op_sql);
+            $query = $this->db->query($op_sql, $op_params);
             
             $data['op_stock_list'] = array();
             
