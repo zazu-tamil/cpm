@@ -15,6 +15,15 @@
   <div class="box">
     <div class="box-header with-border">
       <button type="button" class="btn btn-success mb-1" data-toggle="modal" data-target="#add_modal"><span class="fa fa-plus-circle"></span> Add New </button>
+      <a href="<?php echo site_url('grade-master-list'); ?>" class="btn btn-info mb-1"><i class="fa fa-cubes"></i> Grade Master (Parent)</a>
+      <form method="get" action="<?php echo site_url('grade-list'); ?>" style="display:inline-block;margin-left:8px;">
+        <select name="srch_grade_master_id" class="form-control input-sm" style="display:inline-block;width:auto;" onchange="this.form.submit()">
+          <option value="0">All Parent Grades</option>
+          <?php foreach (($grade_master_opt ?? array()) as $gmId => $gmName) { ?>
+            <option value="<?php echo (int) $gmId; ?>" <?php echo ((int) ($srch_grade_master_id ?? 0) === (int) $gmId) ? 'selected' : ''; ?>><?php echo html_escape($gmName); ?></option>
+          <?php } ?>
+        </select>
+      </form>
         
       <div class="box-tools pull-right">
         <button type="button" class="btn btn-box-tool" data-widget="collapse" data-toggle="tooltip"
@@ -30,7 +39,8 @@
         <thead> 
             <tr>
                 <th>#</th>
-                <th>Grade Name</th>  
+                <th>Parent Grade</th>  
+                <th>Grade Name (Child)</th>  
                 <th>C</th>  
                 <th>SI</th>  
                 <th>Mn</th>  
@@ -53,6 +63,7 @@
                 ?> 
                 <tr> 
                     <td class="text-center"><?php echo ($j + 1 + $sno);?></td> 
+                    <td><span class="label label-primary"><?php echo html_escape($ls['grade_master_name'] ?? 'Unassigned');?></span></td>   
                     <td><?php echo $ls['grade_name']?></td>   
                     <td><?php echo $ls['C']?></td>  
                     <td><?php echo ($ls['SI']);?></td>   
@@ -68,7 +79,7 @@
                     <td><?php echo $ls['yeild_strength']?></td>   
                     <td><?php echo $ls['status']?></td>   
                     <td class="text-center">
-                        <button data-toggle="modal" data-target="#edit_modal" value="<?php echo $ls['grade_id']?>" class="edit_record btn btn-primary btn-xs" title="Edit"><i class="fa fa-edit"></i></button>
+                        <button data-toggle="modal" data-target="#edit_modal" value="<?php echo $ls['grade_id']?>" data-grade-master-id="<?php echo (int) ($ls['grade_master_id'] ?? 0); ?>" class="edit_record btn btn-primary btn-xs" title="Edit"><i class="fa fa-edit"></i></button>
                     </td>                                  
                     <td class="text-center">
                         <button value="<?php echo $ls['grade_id']?>" class="del_record btn btn-danger btn-xs" title="Delete"><i class="fa fa-remove"></i></button>
@@ -93,6 +104,15 @@
                     </div>
                     <div class="modal-body">  
                        <div class="row">  
+                         <div class="form-group col-md-3">
+                            <label>Parent Grade <span class="text-red">*</span></label>
+                            <select class="form-control" name="grade_master_id" id="add_grade_master_id" required>
+                              <option value="">Select Parent Grade</option>
+                              <?php foreach (($grade_master_opt ?? array()) as $gmId => $gmName) { ?>
+                                <option value="<?php echo (int) $gmId; ?>"><?php echo html_escape($gmName); ?></option>
+                              <?php } ?>
+                            </select>
+                         </div>
                          <div class="form-group col-md-3">
                             <label>Grade Name</label>
                             <input class="form-control" type="text" name="grade_name" id="grade_name" value="">                                             
@@ -191,6 +211,15 @@
                     </div>
                     <div class="modal-body"> 
                          <div class="row">  
+                         <div class="form-group col-md-3">
+                            <label>Parent Grade <span class="text-red">*</span></label>
+                            <select class="form-control" name="grade_master_id" id="grade_master_id" required>
+                              <option value="">Select Parent Grade</option>
+                              <?php foreach (($grade_master_opt ?? array()) as $gmId => $gmName) { ?>
+                                <option value="<?php echo (int) $gmId; ?>"><?php echo html_escape($gmName); ?></option>
+                              <?php } ?>
+                            </select>
+                         </div>
                          <div class="form-group col-md-3">
                             <label>Grade Name</label>
                             <input class="form-control" type="text" name="grade_name" id="grade_name" value="">                                             

@@ -268,7 +268,7 @@
         </li>
         <?php if(($this->session->userdata('cr_is_admin') == 1) ) { ?>
         <li class="header">Masters</li>
-        <li class="treeview <?php if(in_array($this->uri->segment(1, 0),array('core-maker-rate-list','customer-list','uom-list','grade-list','rejection-type-list','pattern-maker-list','core-maker-list','sub-contractor-list','employee-list', 'user-list','iso-label-list','MRM-target','MRM-target-v2','transporter-list'))) echo 'active'; ?>">
+        <li class="treeview <?php if(in_array($this->uri->segment(1, 0),array('core-maker-rate-list','customer-list','uom-list','grade-master-list','grade-list','rejection-type-list','pattern-maker-list','core-maker-list','sub-contractor-list','employee-list', 'user-list','iso-label-list','MRM-target','MRM-target-v2','transporter-list'))) echo 'active'; ?>">
           <a href="#">
             <i class="fa fa-cubes"></i> <span>Master</span>
             <span class="pull-right-container">
@@ -286,7 +286,8 @@
             <li <?php if($this->uri->segment(1, 0) === 'customer-list') echo 'class="active"'; ?>><a href="<?php echo site_url('customer-list') ?>"><i class="fa fa-circle-o"></i> List of Customers</a></li>
             <li <?php if($this->uri->segment(1, 0) === 'transporter-list') echo 'class="active"'; ?>><a href="<?php echo site_url('transporter-list') ?>"><i class="fa fa-circle-o"></i> Transporter List</a></li>
             <li <?php if($this->uri->segment(1, 0) === 'uom-list') echo 'class="active"'; ?>><a href="<?php echo site_url('uom-list') ?>"><i class="fa fa-circle-o"></i> UOM List</a></li>
-            <li <?php if($this->uri->segment(1, 0) === 'grade-list') echo 'class="active"'; ?>><a href="<?php echo site_url('grade-list') ?>"><i class="fa fa-circle-o"></i> Grade List</a></li>
+            <li <?php if($this->uri->segment(1, 0) === 'grade-master-list') echo 'class="active"'; ?>><a href="<?php echo site_url('grade-master-list') ?>"><i class="fa fa-circle-o"></i> Grade Master (Parent)</a></li>
+            <li <?php if($this->uri->segment(1, 0) === 'grade-list') echo 'class="active"'; ?>><a href="<?php echo site_url('grade-list') ?>"><i class="fa fa-circle-o"></i> Grade List (Child)</a></li>
             <li <?php if($this->uri->segment(1, 0) === 'rejection-type-list') echo 'class="active"'; ?>><a href="<?php echo site_url('rejection-type-list') ?>"><i class="fa fa-circle-o"></i> Rejection Type  List</a></li>
             <li <?php if($this->uri->segment(1, 0) === 'employee-list') echo 'class="active"'; ?>><a href="<?php echo site_url('employee-list') ?>"><i class="fa fa-circle-o"></i> Employee List</a></li>
             <li <?php if($this->uri->segment(1, 0) === 'user-list') echo 'class="active"'; ?>><a href="<?php echo site_url('user-list') ?>"><i class="fa fa-circle-o"></i> Login User List</a></li>

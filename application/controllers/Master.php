@@ -2299,6 +2299,126 @@ class Master extends CI_Controller {
         $this->load->view('page/uom-list',$data); 
 	} 
     
+    public function grade_master_list()
+    {
+        if(!$this->session->userdata('cr_logged_in'))  redirect();
+
+        $data['js'] = 'grade-master.inc';
+        $data['flash_error'] = $this->session->flashdata('gm_error');
+        $data['flash_success'] = $this->session->flashdata('gm_success');
+
+        if($this->input->post('mode') == 'Add')
+        {
+            $name = trim((string) $this->input->post('grade_master_name'));
+            if ($name !== '') {
+                $ins = array(
+                    'grade_master_name' => $name,
+                    'description'       => trim((string) $this->input->post('description')),
+                    'status'            => $this->input->post('status') ?: 'Active',
+                    'created_by'        => (int) $this->session->userdata('cr_user_id'),
+                    'created_datetime'  => date('Y-m-d H:i:s'),
+                );
+                $this->db->insert('grade_master', $ins);
+                $this->session->set_flashdata('gm_success', 'Parent grade "' . $name . '" added.');
+            }
+            redirect('grade-master-list');
+        }
+
+        if($this->input->post('mode') == 'Edit')
+        {
+            $id = (int) $this->input->post('grade_master_id');
+            $name = trim((string) $this->input->post('grade_master_name'));
+            if ($id > 0 && $name !== '') {
+                $upd = array(
+                    'grade_master_name' => $name,
+                    'description'       => trim((string) $this->input->post('description')),
+                    'status'            => $this->input->post('status') ?: 'Active',
+                    'updated_by'        => (int) $this->session->userdata('cr_user_id'),
+                    'updated_datetime'  => date('Y-m-d H:i:s'),
+                );
+                $this->db->where('grade_master_id', $id);
+                $this->db->update('grade_master', $upd);
+                $this->session->set_flashdata('gm_success', 'Parent grade updated.');
+            }
+            redirect('grade-master-list/' . $this->uri->segment(2, 0));
+        }
+
+        if($this->input->post('mode') == 'Delete')
+        {
+            $id = (int) $this->input->post('grade_master_id');
+            if ($id > 0) {
+                $chk = $this->db->query(
+                    "SELECT COUNT(*) AS cnt FROM grade_info WHERE grade_master_id = ? AND status != 'Delete'",
+                    array($id)
+                )->row_array();
+                if ((int) ($chk['cnt'] ?? 0) > 0) {
+                    $this->session->set_flashdata('gm_error', 'Cannot delete: ' . (int) $chk['cnt'] . ' child grade(s) are still linked to this parent.');
+                } else {
+                    $this->db->where('grade_master_id', $id);
+                    $this->db->update('grade_master', array(
+                        'status'           => 'Delete',
+                        'updated_by'       => (int) $this->session->userdata('cr_user_id'),
+                        'updated_datetime' => date('Y-m-d H:i:s'),
+                    ));
+                    $this->session->set_flashdata('gm_success', 'Parent grade deleted.');
+                }
+            }
+            redirect('grade-master-list/' . $this->uri->segment(2, 0));
+        }
+
+        $this->load->library('pagination');
+        $this->db->where('status != ', 'Delete');
+        $this->db->from('grade_master');
+        $data['total_records'] = $cnt = $this->db->count_all_results();
+
+        $offset = (int) $this->uri->segment(2, 0);
+        $data['sno'] = $offset;
+
+        $config['base_url'] = site_url('grade-master-list');
+        $config['total_rows'] = $cnt;
+        $config['per_page'] = 20;
+        $config['uri_segment'] = 2;
+        $config['attributes'] = array('class' => 'page-link');
+        $config['full_tag_open'] = '<ul class="pagination pagination-sm no-margin pull-right">';
+        $config['full_tag_close'] = '</ul>';
+        $config['num_tag_open'] = '<li class="page-item">';
+        $config['num_tag_close'] = '</li>';
+        $config['cur_tag_open'] = '<li class="page-item active"><a href="#" class="page-link">';
+        $config['cur_tag_close'] = '<span class="sr-only">(current)</span></a></li>';
+        $config['prev_tag_open'] = '<li class="page-item">';
+        $config['prev_tag_close'] = '</li>';
+        $config['next_tag_open'] = '<li class="page-item">';
+        $config['next_tag_close'] = '</li>';
+        $config['first_tag_open'] = '<li class="page-item">';
+        $config['first_tag_close'] = '</li>';
+        $config['last_tag_open'] = '<li class="page-item">';
+        $config['last_tag_close'] = '</li>';
+        $config['prev_link'] = 'Prev';
+        $config['next_link'] = 'Next';
+        $this->pagination->initialize($config);
+
+        $sql = "
+            SELECT
+                gm.grade_master_id,
+                gm.grade_master_name,
+                gm.description,
+                gm.status,
+                COUNT(g.grade_id) AS child_count
+            FROM grade_master AS gm
+            LEFT JOIN grade_info AS g
+                ON g.grade_master_id = gm.grade_master_id
+                AND g.status != 'Delete'
+            WHERE gm.status != 'Delete'
+            GROUP BY gm.grade_master_id, gm.grade_master_name, gm.description, gm.status
+            ORDER BY gm.status ASC, gm.grade_master_name ASC
+            LIMIT ?, ?
+        ";
+        $data['record_list'] = $this->db->query($sql, array($offset, (int) $config['per_page']))->result_array();
+        $data['pagination'] = $this->pagination->create_links();
+
+        $this->load->view('page/grade-master-list', $data);
+    }
+
     public function grade_list()
 	{
 	    if(!$this->session->userdata('cr_logged_in'))  redirect();
@@ -2312,7 +2432,9 @@ class Master extends CI_Controller {
         
         if($this->input->post('mode') == 'Add')
         {
+            $gmId = $this->input->post('grade_master_id');
             $ins = array(
+                    'grade_master_id' => !empty($gmId) ? (int) $gmId : NULL,
                     'grade_name' => $this->input->post('grade_name'),
                     'C' => $this->input->post('C'),
                     'SI' => $this->input->post('SI'),
@@ -2335,7 +2457,9 @@ class Master extends CI_Controller {
         
         if($this->input->post('mode') == 'Edit')
         {
+            $gmId = $this->input->post('grade_master_id');
             $upd = array(
+                    'grade_master_id' => !empty($gmId) ? (int) $gmId : NULL,
                     'grade_name' => $this->input->post('grade_name'),
                     'C' => $this->input->post('C'),
                     'SI' => $this->input->post('SI'),
@@ -2360,16 +2484,26 @@ class Master extends CI_Controller {
          
         
         $this->load->library('pagination');
-        
-       
-       
+
+        $srch_gm_id = (int) $this->input->get_post('srch_grade_master_id');
+        $data['srch_grade_master_id'] = $srch_gm_id;
+
         $where = '1';
+        if ($srch_gm_id > 0) {
+            $where = 'a.grade_master_id = ' . $srch_gm_id;
+        }
+
+        // Parent dropdown options
+        $gmRows = $this->db->query("SELECT grade_master_id, grade_master_name FROM grade_master WHERE status = 'Active' ORDER BY grade_master_name ASC")->result_array();
+        $data['grade_master_opt'] = array();
+        foreach ($gmRows as $gmr) {
+            $data['grade_master_opt'][$gmr['grade_master_id']] = $gmr['grade_master_name'];
+        }
         
-        
-        
-        $this->db->where('status != ', 'Delete');
-        //if(!empty($srch_key))
-        //    $this->db->where($where);
+        $this->db->where('a.status != ', 'Delete');
+        if ($srch_gm_id > 0) {
+            $this->db->where('a.grade_master_id', $srch_gm_id);
+        }
         $this->db->from('grade_info as a');         
         $data['total_records'] = $cnt  = $this->db->count_all_results();  
         
@@ -2402,6 +2536,8 @@ class Master extends CI_Controller {
         $sql = "
                 select 
                 a.grade_id, 
+                a.grade_master_id,
+                COALESCE(gm.grade_master_name, 'Unassigned') AS grade_master_name,
                 a.grade_name, 
                 a.C, 
                 a.SI, 
@@ -2417,9 +2553,10 @@ class Master extends CI_Controller {
                 a.yeild_strength, 
                 a.`status` 
                 from grade_info as a 
+                left join grade_master as gm on gm.grade_master_id = a.grade_master_id
                 where  a.status != 'Delete' and ". $where ."
-                order by a.status asc , a.grade_name asc 
-                limit ". $this->uri->segment(2, 0) .",". $config['per_page'] ."                
+                order by a.status asc , gm.grade_master_name asc , a.grade_name asc 
+                limit ". (int) $this->uri->segment(2, 0) .",". (int) $config['per_page'] ."                
         ";
         
         //a.status = 'Booked'  

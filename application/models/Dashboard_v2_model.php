@@ -40,7 +40,19 @@ class Dashboard_v2_model extends CI_Model {
 
     public function get_grades()
     {
-        $sql = "SELECT grade_id, grade_name FROM grade_info WHERE status = 'Active' ORDER BY grade_name ASC";
+        $sql = "
+            SELECT
+                g.grade_id,
+                CASE
+                    WHEN gm.grade_master_name IS NOT NULL AND gm.grade_master_name != '' AND gm.grade_master_name != g.grade_name
+                    THEN CONCAT(gm.grade_master_name, ' → ', g.grade_name)
+                    ELSE g.grade_name
+                END AS grade_name
+            FROM grade_info AS g
+            LEFT JOIN grade_master AS gm ON gm.grade_master_id = g.grade_master_id
+            WHERE g.status = 'Active'
+            ORDER BY gm.grade_master_name ASC, g.grade_name ASC
+        ";
         return $this->db->query($sql)->result_array();
     }
 

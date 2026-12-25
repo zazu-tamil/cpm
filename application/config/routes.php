@@ -204,6 +204,8 @@ $route['iso-label-list/(:num)'] = 'master/iso_label_list/$1';
 $route['MRM-target'] = 'master/MRM_target'; 
 $route['MRM-target-v2'] = 'master/MRM_target_v2'; 
 
+$route['grade-master-list'] = 'master/grade_master_list';
+$route['grade-master-list/(:num)'] = 'master/grade_master_list/$1';
 $route['grade-list'] = 'master/grade_list';
 $route['grade-list/(:num)'] = 'master/grade_list/$1';
 

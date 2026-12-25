@@ -733,7 +733,8 @@
                                         <td>LeftOut Box</td>
                                         <td>LeftOut Box Close</td>
                                     </tr>
-                                    <?php  $k =0; foreach($work_planning_itms as $i => $itm) {  
+                                    <?php  $k =0; $melting_work_planning_ids = (isset($melting_work_planning_ids) && is_array($melting_work_planning_ids)) ? $melting_work_planning_ids : array();
+                                    foreach($work_planning_itms as $i => $itm) {  
                                     if(!in_array($itm['work_planning_id'],$melting_work_planning_ids)) {   $k++;
                                     ?>
                                     <tr>

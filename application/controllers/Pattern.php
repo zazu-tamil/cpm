@@ -351,17 +351,20 @@ class Pattern extends CI_Controller {
         $sql = "
                 select 
                 a.grade_id,                
-                a.grade_name             
+                a.grade_name,
+                COALESCE(gm.grade_master_name, 'Other') AS grade_master_name
                 from grade_info as a  
+                left join grade_master as gm on gm.grade_master_id = a.grade_master_id
                 where a.status = 'Active' 
-                order by a.grade_name asc                 
+                order by gm.grade_master_name asc, a.grade_name asc                 
         "; 
         
         $query = $this->db->query($sql);
+        $data['grade_opt'] = array();
        
         foreach ($query->result_array() as $row)
         {
-            $data['grade_opt'][$row['grade_id']] = $row['grade_name'];     
+            $data['grade_opt'][$row['grade_master_name']][$row['grade_id']] = $row['grade_name'];     
         }
         
         
