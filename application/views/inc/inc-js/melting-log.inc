@@ -53,6 +53,7 @@ jQuery(function($) {
                     $('#edit_modal #fe_si_mg').val(d.fe_si_mg) ;  
                     $('#edit_modal #ideal_hrs_from').val(d.ideal_hrs_from) ;  
                     $('#edit_modal #ideal_hrs_to').val(d.ideal_hrs_to).change() ;   
+                    $('#edit_modal #breakdown_remarks').val(d.breakdown_remarks) ;   
                     $('#edit_modal #remarks').val(d.remarks) ;                      
                     $('#edit_modal #pouring_start_time').val(d.pouring_start_time) ;  
                     $('#edit_modal #pouring_finish_time').val(d.pouring_finish_time) ;  
