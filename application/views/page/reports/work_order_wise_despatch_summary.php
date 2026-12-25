@@ -197,8 +197,8 @@
                             </tr>   
                         <?php }
                         
-                          $act_ord_qty = $ord_qty - ($ord_qty * 15/100);
-                          $qty_rating = ($tot1['qty'] * 100 / $act_ord_qty); 
+                          $act_ord_qty = (float) $ord_qty - ((float) $ord_qty * 15 / 100);
+                          $qty_rating = ($act_ord_qty > 0) ? ((float) ($tot1['qty'] ?? 0) * 100 / $act_ord_qty) : 0; 
                          ?>
                         <tr>
                             <th colspan="2" class="text-right text-info">Despatch : <?php if($tot1['qty'] > 0 ) echo number_format($qty_rating,0) ."%";?></th>
