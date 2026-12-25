@@ -175,6 +175,7 @@ $route['chart-internal-rejection-based/(:any)'] = 'chart/chart_internal_rejectio
 
 $route['mrm-report'] = 'chart/mrm_report'; 
 $route['mrm-report-v2'] = 'chart/mrm_report_v2'; 
+$route['mrm-report-v2/data'] = 'chart/mrm_report_v2_data';
 
 /* Master */ 
 

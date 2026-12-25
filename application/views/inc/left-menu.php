@@ -327,7 +327,7 @@
         </li>
        
         <li class="header">Charts</li>  
-        <li class="treeview <?php if(in_array($this->uri->segment(1, 0),array('chart-internal-rejection','mrm-report','chart-internal-rejection-total','chart-internal-rejection-dept','chart-internal-rejection-dept-wt','chart-internal-rejection-dev-qty','chart-internal-rejection-based'))) echo 'active'; ?>">
+        <li class="treeview <?php if(in_array($this->uri->segment(1, 0),array('chart-internal-rejection','mrm-report','mrm-report-v2','chart-internal-rejection-total','chart-internal-rejection-dept','chart-internal-rejection-dept-wt','chart-internal-rejection-dev-qty','chart-internal-rejection-based'))) echo 'active'; ?>">
           <a href="#">
             <i class="fa fa-pie-chart"></i> <span>Charts</span>
             <span class="pull-right-container">
@@ -356,6 +356,9 @@
            
             <!--<li <?php if($this->uri->segment(1, 0) === 'chart-internal-rejection') echo 'class="active"'; ?>><a href="<?php echo site_url('chart-internal-rejection') ?>"><i class="fa fa-pie-chart"></i> Internal Rejection</a></li> -->
             <li <?php if($this->uri->segment(1, 0) === 'mrm-report') echo 'class="active"'; ?>><a href="<?php echo site_url('mrm-report') ?>"><i class="fa fa-pie-chart"></i> MRM</a></li> 
+            <?php if($this->session->userdata('cr_is_admin') == 1) { ?>
+            <li <?php if($this->uri->segment(1, 0) === 'mrm-report-v2') echo 'class="active"'; ?>><a href="<?php echo site_url('mrm-report-v2') ?>"><i class="fa fa-line-chart"></i> MRM Report v2 <span class="pull-right-container"><small class="label pull-right bg-green">NEW</small></span></a></li>
+            <?php } ?>
            </ul>
         </li>
         
