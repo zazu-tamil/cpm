@@ -905,7 +905,8 @@ class General extends CI_Controller {
        {
           $query = $this->db->query(" 
                 select  
-                a.rate
+                a.rate,
+                IFNULL(a.coating_rate, 0) as coating_rate
                 from core_maker_rate_info as a 
                 where a.status = 'Active'     
                 and a.core_item_id = '". $rec_id ."' 

@@ -89,7 +89,9 @@ class Reports extends CI_Controller {
                 a.produced_qty,
                 a.damage_qty,
                 a.core_maker_rate ,
-                (a.core_maker_rate * (a.produced_qty - a.damage_qty)) as amount
+                IFNULL(a.is_coated, 0) as is_coated,
+                IFNULL(a.coating_rate, 0) as coating_rate,
+                ((a.core_maker_rate + IF(a.is_coated = 1, IFNULL(a.coating_rate, 0), 0)) * (a.produced_qty - a.damage_qty)) as amount
                 from core_plan_info as a
                 left join pattern_info as b on b.pattern_id = a.pattern_id
                 left join core_item_info as c on c.core_item_id = a.core_item_id and c.pattern_id = b.pattern_id
@@ -170,7 +172,8 @@ class Reports extends CI_Controller {
                 e.company_name as customer,
                 b.pattern_item ,
                 c.core_item_name as core_item,
-                a.rate            
+                a.rate,
+                IFNULL(a.coating_rate, 0) as coating_rate            
                 from core_maker_rate_info as a
                 left join pattern_info as b on b.pattern_id = a.pattern_id
                 left join core_item_info as c on c.core_item_id = a.core_item_id and c.pattern_id = b.pattern_id
@@ -206,7 +209,8 @@ class Reports extends CI_Controller {
                 e.company_name as customer,
                 b.pattern_item ,
                 c.core_item_name,
-                a.rate            
+                a.rate,
+                IFNULL(a.coating_rate, 0) as coating_rate            
                 from core_maker_rate_info as a
                 left join pattern_info as b on b.pattern_id = a.pattern_id
                 left join core_item_info as c on c.core_item_id = a.core_item_id and c.pattern_id = b.pattern_id

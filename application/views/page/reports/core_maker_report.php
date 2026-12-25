@@ -73,6 +73,8 @@
                         <th>Produced Qty</th> 
                         <th>Damaged Qty</th>  
                         <th>Rate</th>  
+                        <th>Coated</th>  
+                        <th>Coating Rate</th>  
                         <th>Amount</th>  
                     </tr> 
                     </thead>
@@ -81,26 +83,28 @@
                             $tot['amt']= $tot['produced_qty'] = $tot['damage_qty']= 0;
                         foreach($record_list as $j => $info) { 
                           
-                          $tot['produced_qty'] += $info['produced_qty'];  
-                          $tot['damage_qty'] += $info['damage_qty'];  
-                          $tot['amt'] += $info['amount'];  
+                          $tot['produced_qty'] += (float) ($info['produced_qty'] ?? 0);  
+                          $tot['damage_qty'] += (float) ($info['damage_qty'] ?? 0);  
+                          $tot['amt'] += (float) ($info['amount'] ?? 0);  
                         ?>
                         <tr>
                             <td><?php echo ($j+1)?></td>
                             <td><?php echo $info['core_plan_date']?></td>
                             <td><?php echo $info['item']?></td> 
                             <td><?php echo $info['core_item']?></td> 
-                            <td class="text-right"><?php echo number_format($info['produced_qty']);?></td> 
-                            <td class="text-right"><?php echo number_format($info['damage_qty'],2)?></td>
-                            <td class="text-right"><?php echo number_format($info['core_maker_rate'],2);?></td>   
-                            <td class="text-right"><?php echo number_format($info['amount'],2);?></td>  
+                            <td class="text-right"><?php echo number_format((float) ($info['produced_qty'] ?? 0));?></td> 
+                            <td class="text-right"><?php echo number_format((float) ($info['damage_qty'] ?? 0),2)?></td>
+                            <td class="text-right"><?php echo number_format((float) ($info['core_maker_rate'] ?? 0),2);?></td>   
+                            <td class="text-center"><?php echo !empty($info['is_coated']) ? '<span class="label label-success">Yes</span>' : '<span class="label label-default">No</span>';?></td>   
+                            <td class="text-right"><?php echo number_format((float) ($info['coating_rate'] ?? 0),2);?></td>   
+                            <td class="text-right"><?php echo number_format((float) ($info['amount'] ?? 0),2);?></td>  
                         </tr>
                         <?php } ?>
                             <tr>
                                 <th class="text-right" colspan="4">Total</th>
                                 <th class="text-right"><?php echo number_format($tot['produced_qty'],0)?></th>
                                 <th class="text-right"><?php echo number_format($tot['damage_qty'],2)?></th>
-                                <th></th>
+                                <th colspan="3"></th>
                                 <th class="text-right"><?php echo number_format($tot['amt'],2)?></th> 
                             </tr>
                     </tbody>

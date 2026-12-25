@@ -1719,6 +1719,19 @@ class Pattern extends CI_Controller {
         
         if($this->input->post('mode') == 'Add')
         {
+            $is_coated = $this->input->post('is_coated') ? 1 : 0;
+            $is_admin = ((int) $this->session->userdata('cr_is_admin') === 1);
+            if ($is_admin) {
+                $core_maker_rate = (float) ($this->input->post('core_maker_rate') ?? 0);
+                $coating_rate = $is_coated ? (float) ($this->input->post('coating_rate') ?? 0) : 0.00;
+            } else {
+                $mr = $this->db->query(
+                    "SELECT IFNULL(rate, 0) AS rate, IFNULL(coating_rate, 0) AS coating_rate FROM core_maker_rate_info WHERE status = 'Active' AND core_item_id = ? AND core_maker_id = ? ORDER BY core_maker_rate_id DESC LIMIT 1",
+                    array((int) $this->input->post('core_item_id'), (int) $this->input->post('core_maker_id'))
+                )->row_array();
+                $core_maker_rate = (float) ($mr['rate'] ?? 0);
+                $coating_rate = $is_coated ? (float) ($mr['coating_rate'] ?? 0) : 0.00;
+            }
             $ins = array( 
                     'core_plan_date' => $this->input->post('core_plan_date'),
                     'core_maker_id' => $this->input->post('core_maker_id'),
@@ -1730,7 +1743,9 @@ class Pattern extends CI_Controller {
                     'produced_qty' => $this->input->post('produced_qty'), 
                     'damage_qty' => $this->input->post('damage_qty'),
                     'm_damage_qty' => $this->input->post('m_damage_qty'),
-                    'core_maker_rate' => $this->input->post('core_maker_rate'),  
+                    'core_maker_rate' => $core_maker_rate,  
+                    'is_coated' => $is_coated,
+                    'coating_rate' => $coating_rate,
                     'created_by' => $this->session->userdata('cr_user_id'),                          
                     'created_datetime' => date('Y-m-d H:i:s')                   
             ); 
@@ -1743,6 +1758,19 @@ class Pattern extends CI_Controller {
          
         if($this->input->post('mode') == 'Edit')
         {
+            $is_coated = $this->input->post('is_coated') ? 1 : 0;
+            $is_admin = ((int) $this->session->userdata('cr_is_admin') === 1);
+            if ($is_admin) {
+                $core_maker_rate = (float) ($this->input->post('core_maker_rate') ?? 0);
+                $coating_rate = $is_coated ? (float) ($this->input->post('coating_rate') ?? 0) : 0.00;
+            } else {
+                $mr = $this->db->query(
+                    "SELECT IFNULL(rate, 0) AS rate, IFNULL(coating_rate, 0) AS coating_rate FROM core_maker_rate_info WHERE status = 'Active' AND core_item_id = ? AND core_maker_id = ? ORDER BY core_maker_rate_id DESC LIMIT 1",
+                    array((int) $this->input->post('core_item_id'), (int) $this->input->post('core_maker_id'))
+                )->row_array();
+                $core_maker_rate = (float) ($mr['rate'] ?? 0);
+                $coating_rate = $is_coated ? (float) ($mr['coating_rate'] ?? 0) : 0.00;
+            }
             $upd = array( 
                     'core_plan_date' => $this->input->post('core_plan_date'),
                     'core_maker_id' => $this->input->post('core_maker_id'),
@@ -1754,7 +1782,9 @@ class Pattern extends CI_Controller {
                     'inspected_qty' => $this->input->post('inspected_qty'),
                     'damage_qty' => $this->input->post('damage_qty'),
                     'm_damage_qty' => $this->input->post('m_damage_qty'),
-                    'core_maker_rate' => $this->input->post('core_maker_rate'), 
+                    'core_maker_rate' => $core_maker_rate, 
+                    'is_coated' => $is_coated,
+                    'coating_rate' => $coating_rate,
                     'updated_by' => $this->session->userdata('cr_user_id'),                          
                     'updated_datetime' => date('Y-m-d H:i:s')                
             ); 
@@ -1835,6 +1865,8 @@ class Pattern extends CI_Controller {
                 a.produced_qty, 
                 a.damage_qty, 
                 a.core_maker_rate,
+                IFNULL(a.is_coated, 0) as is_coated,
+                IFNULL(a.coating_rate, 0) as coating_rate,
                 DATEDIFF(current_date(), a.core_plan_date) as days 
                 from core_plan_info as a
                 left join customer_info as b on b.customer_id = a.customer_id

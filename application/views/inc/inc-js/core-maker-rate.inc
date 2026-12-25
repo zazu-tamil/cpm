@@ -84,6 +84,7 @@ jQuery(function($) {
                 $('#edit_modal #customer_id').val(d.customer_id);
                 $('#edit_modal #core_maker_id').val(d.core_maker_id);
                 $('#edit_modal #rate').val(d.rate);
+                $('#edit_modal #coating_rate').val(d.coating_rate || 0);
                 $('#edit_modal input:radio[value="'+ d.status +'"]').prop('checked', true);
                 
                 $("#edit_modal #pattern_id > option").remove();      

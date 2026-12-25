@@ -55,6 +55,7 @@
                 <th>Core Item Name</th>
                 <th>Core Maker</th>  
                 <th>Rate</th>   
+                <th>Coating Rate</th>   
                 <th>Status</th>  
                 <th colspan="2" class="text-center">Action</th>  
             </tr> 
@@ -69,7 +70,8 @@
                     <td><?php echo $ls['pattern_item']?></td>  
                     <td><?php echo $ls['core_item_name']?></td>  
                     <td><?php echo $ls['core_maker']?></td>   
-                    <td><?php echo $ls['core_maker_rate']?></td>  
+                    <td class="text-right"><?php echo number_format((float) ($ls['core_maker_rate'] ?? 0), 2);?></td>  
+                    <td class="text-right"><?php echo number_format((float) ($ls['coating_rate'] ?? 0), 2);?></td>  
                     <td><?php echo $ls['status']?></td>   
                     <td class="text-center">
                         <button data-toggle="modal" data-target="#edit_modal" value="<?php echo $ls['core_maker_rate_id']?>" class="edit_record btn btn-primary btn-xs" title="Edit"><i class="fa fa-edit"></i></button>
@@ -118,6 +120,10 @@
                              <div class="form-group col-md-3">
                                 <label>Core Maker Rate</label>
                                 <input class="form-control" type="number" name="rate" id="rate" step="any" value="" placeholder="Rate">                                             
+                             </div>
+                             <div class="form-group col-md-3">
+                                <label>Coating Rate</label>
+                                <input class="form-control" type="number" name="coating_rate" id="coating_rate" step="any" value="0" placeholder="Coating Rate">                                             
                              </div>
                              <div class="form-group col-md-3">
                                 <label>Status</label>
@@ -179,6 +185,10 @@
                              <div class="form-group col-md-3">
                                 <label>Core Maker Rate</label>
                                 <input class="form-control" type="number" name="rate" id="rate" step="any" value="" placeholder="Rate">                                             
+                             </div>
+                             <div class="form-group col-md-3">
+                                <label>Coating Rate</label>
+                                <input class="form-control" type="number" name="coating_rate" id="coating_rate" step="any" value="0" placeholder="Coating Rate">                                             
                              </div>
                              <div class="form-group col-md-3">
                                 <label>Status</label>

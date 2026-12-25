@@ -1025,7 +1025,8 @@ class Master extends CI_Controller {
                     'pattern_id' => $this->input->post('pattern_id'),
                     'core_maker_id' => $this->input->post('core_maker_id'),
                     'core_item_id' => $this->input->post('core_item_id'),  
-                    'rate' => $this->input->post('rate'), 
+                    'rate' => (float) ($this->input->post('rate') ?? 0), 
+                    'coating_rate' => (float) ($this->input->post('coating_rate') ?? 0), 
                     'status' => $this->input->post('status'),
                     'created_by' => $this->session->userdata('cr_user_id'),                          
                     'created_datetime' => date('Y-m-d H:i:s')                           
@@ -1042,7 +1043,8 @@ class Master extends CI_Controller {
                     'pattern_id' => $this->input->post('pattern_id'),
                     'core_maker_id' => $this->input->post('core_maker_id'),
                     'core_item_id' => $this->input->post('core_item_id'),  
-                    'rate' => $this->input->post('rate'), 
+                    'rate' => (float) ($this->input->post('rate') ?? 0), 
+                    'coating_rate' => (float) ($this->input->post('coating_rate') ?? 0), 
                     'status' => $this->input->post('status'),
                     'updated_by' => $this->session->userdata('cr_user_id'),                          
                     'updated_datetime' => date('Y-m-d H:i:s')                 
@@ -1139,6 +1141,7 @@ class Master extends CI_Controller {
                 e.core_item_name, 
                 d.company_name as core_maker,   
                 a.rate as core_maker_rate,  
+                IFNULL(a.coating_rate, 0) as coating_rate,
                 a.`status`
                 from core_maker_rate_info as a 
                 left join customer_info as b on b.customer_id = a.customer_id

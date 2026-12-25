@@ -52,6 +52,7 @@
                         <th>Pattern Item</th> 
                         <th>Core Item</th>  
                         <th>Rate</th>   
+                        <th>Coating Rate</th>   
                     </tr> 
                     </thead>
                     <tbody>
@@ -64,7 +65,8 @@
                             <td><?php echo $info['customer']?></td> 
                             <td><?php echo $info['pattern_item']?></td> 
                             <td><?php echo $info['core_item_name']?></td>    
-                            <td class="text-right"><?php echo number_format($info['rate'],2);?></td>  
+                            <td class="text-right"><?php echo number_format((float) ($info['rate'] ?? 0),2);?></td>  
+                            <td class="text-right"><?php echo number_format((float) ($info['coating_rate'] ?? 0),2);?></td>  
                         </tr>
                         <?php } ?> 
                     </tbody>

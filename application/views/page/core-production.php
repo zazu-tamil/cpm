@@ -57,6 +57,8 @@
                 <th>Pattern Item</th> 
                 <th>Core Item</th> 
                 <th>Rate</th>  
+                <th>Coated</th>  
+                <th>Coating Rate</th>  
                 <th>Producted Qty</th>  
                 <th>Rejected Qty</th>      
                 <th>Amount</th>  
@@ -74,10 +76,15 @@
                     <td><?php echo $ls['customer']?></td>  
                     <td><?php echo $ls['pattern_item']?></td> 
                     <td><?php echo $ls['core_item']?></td> 
-                    <td class="text-right"><?php echo number_format($ls['core_maker_rate'],2);?></td>  
-                    <td class="text-right"><?php echo number_format($ls['produced_qty'],2);?></td> 
-                    <td class="text-right"><?php echo number_format($ls['damage_qty'],2);?></td>  
-                    <td class="text-right"><?php echo number_format(($ls['core_maker_rate'] * ($ls['produced_qty'] - $ls['damage_qty'])),2);?></td>  
+                    <td class="text-right"><?php echo number_format((float) ($ls['core_maker_rate'] ?? 0),2);?></td>  
+                    <td class="text-center"><?php echo !empty($ls['is_coated']) ? '<span class="label label-success">Yes</span>' : '<span class="label label-default">No</span>';?></td>  
+                    <td class="text-right"><?php echo number_format((float) ($ls['coating_rate'] ?? 0),2);?></td>  
+                    <td class="text-right"><?php echo number_format((float) ($ls['produced_qty'] ?? 0),2);?></td> 
+                    <td class="text-right"><?php echo number_format((float) ($ls['damage_qty'] ?? 0),2);?></td>  
+                    <td class="text-right"><?php
+                        $eff_rate = (float) ($ls['core_maker_rate'] ?? 0) + (!empty($ls['is_coated']) ? (float) ($ls['coating_rate'] ?? 0) : 0);
+                        echo number_format(($eff_rate * ((float) ($ls['produced_qty'] ?? 0) - (float) ($ls['damage_qty'] ?? 0))),2);
+                    ?></td>  
                      
                     <td class="text-center">
                         <button data-toggle="modal" data-target="#edit_modal" value="<?php echo $ls['core_plan_id']?>" class="edit_record btn btn-primary btn-xs" title="Edit"><i class="fa fa-edit"></i></button>
@@ -137,15 +144,25 @@
                              </div> 
                          </div> 
                          <div class="row"> 
-                             <div class="form-group col-md-6">
+                             <div class="form-group col-md-4">
                                 <label for="core_item_id">Core Item</label>
                                 <?php echo form_dropdown('core_item_id',array('' => 'Select Core Item'),set_value('core_item_id') ,' id="core_item_id" class="form-control" required');?>                                             
                              </div> 
                              <div class="form-group col-md-2">
                                 <label>Core Maker Rate</label>
-                                <input class="form-control text-right" type="number" name="core_maker_rate" id="core_maker_rate" value="" step="any" readonly="true">                                             
+                                <input class="form-control text-right calc" type="number" name="core_maker_rate" id="core_maker_rate" value="0" step="any" <?php echo ((int) $this->session->userdata('cr_is_admin') !== 1) ? 'readonly="true"' : ''; ?>>                                             
                              </div> 
-                             <div class="form-group col-md-4">
+                             <div class="form-group col-md-2">
+                                <label style="display:block;">Core Coated?</label>
+                                <div class="checkbox" style="margin-top:6px;">
+                                  <label><input type="checkbox" name="is_coated" id="is_coated" value="1" class="calc"> <strong>Is Coated</strong></label>
+                                </div>
+                             </div>
+                             <div class="form-group col-md-2">
+                                <label>Coating Rate</label>
+                                <input class="form-control text-right calc" type="number" name="coating_rate" id="coating_rate" value="0" step="any" <?php echo ((int) $this->session->userdata('cr_is_admin') !== 1) ? 'readonly="true"' : ''; ?>>                                             
+                             </div>
+                             <div class="form-group col-md-2">
                                 <label>Core Hardness</label>
                                 <input class="form-control" type="text" name="core_hardness" id="core_hardness" value="" required>                                             
                              </div>
@@ -173,7 +190,7 @@
                              </div>
                              <div class="form-group col-md-2">
                                 <label>Amount</label>
-                                <input class="form-control text-right" type="number" name="amount" id="amount" value="" step="1" readonly="true">                                             
+                                <input class="form-control text-right" type="number" name="amount" id="amount" value="" step="any" readonly="true">                                             
                              </div>
                          </div> 
                          
@@ -225,15 +242,25 @@
                              </div> 
                          </div> 
                          <div class="row"> 
-                             <div class="form-group col-md-6">
+                             <div class="form-group col-md-4">
                                 <label for="core_item_id">Core Item</label>
                                 <?php echo form_dropdown('core_item_id',array('' => 'Select Core Item'),set_value('core_item_id') ,' id="core_item_id" class="form-control" required');?>                                             
                              </div> 
                              <div class="form-group col-md-2">
                                 <label>Core Maker Rate</label>
-                                <input class="form-control text-right" type="number" name="core_maker_rate" id="core_maker_rate" value="" step="any" readonly="true">                                             
+                                <input class="form-control text-right calc" type="number" name="core_maker_rate" id="core_maker_rate" value="0" step="any" <?php echo ((int) $this->session->userdata('cr_is_admin') !== 1) ? 'readonly="true"' : ''; ?>>                                             
                              </div> 
-                             <div class="form-group col-md-4">
+                             <div class="form-group col-md-2">
+                                <label style="display:block;">Core Coated?</label>
+                                <div class="checkbox" style="margin-top:6px;">
+                                  <label><input type="checkbox" name="is_coated" id="is_coated" value="1" class="calc"> <strong>Is Coated</strong></label>
+                                </div>
+                             </div>
+                             <div class="form-group col-md-2">
+                                <label>Coating Rate</label>
+                                <input class="form-control text-right calc" type="number" name="coating_rate" id="coating_rate" value="0" step="any" <?php echo ((int) $this->session->userdata('cr_is_admin') !== 1) ? 'readonly="true"' : ''; ?>>                                             
+                             </div>
+                             <div class="form-group col-md-2">
                                 <label>Core Hardness</label>
                                 <input class="form-control" type="text" name="core_hardness" id="core_hardness" value="" required>                                             
                              </div>
@@ -241,15 +268,15 @@
                          <div class="row"> 
                              <div class="form-group col-md-2">
                                 <label>Produced Qty</label>
-                                <input class="form-control text-right" type="number" name="produced_qty" id="produced_qty" value="" step="1" required>                                             
+                                <input class="form-control text-right calc" type="number" name="produced_qty" id="produced_qty" value="" step="1" required>                                             
                              </div>                             
                              <div class="form-group col-md-2">
                                 <label>Inspected Qty</label>
-                                <input class="form-control text-right" type="number" name="inspected_qty" id="inspected_qty" value="" step="1" required>                                             
+                                <input class="form-control text-right calc" type="number" name="inspected_qty" id="inspected_qty" value="" step="1" required>                                             
                              </div>
                              <div class="form-group col-md-2">
                                 <label>Rejected Qty</label>
-                                <input class="form-control text-right" type="number" name="damage_qty" id="damage_qty" value="" step="1" required>                                             
+                                <input class="form-control text-right calc" type="number" name="damage_qty" id="damage_qty" value="" step="1" required>                                             
                              </div>
                               <div class="form-group col-md-2">
                                 <label>Ok Qty</label>
@@ -261,7 +288,7 @@
                              </div>
                              <div class="form-group col-md-2">
                                 <label>Amount</label>
-                                <input class="form-control text-right" type="number" name="amount" id="amount" value="" step="1" readonly="true">                                             
+                                <input class="form-control text-right" type="number" name="amount" id="amount" value="" step="any" readonly="true">                                             
                              </div>
                          </div>  
                          
