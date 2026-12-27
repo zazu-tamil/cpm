@@ -1751,6 +1751,8 @@ class Pattern extends CI_Controller {
             ); 
             
             $this->db->insert('core_plan_info', $ins); 
+            $core_plan_id = (int) $this->db->insert_id();
+            $this->save_core_breakdowns($core_plan_id, $this->input->post('core_plan_date'));
                             
             redirect('core-production'); 
         }  
@@ -1791,6 +1793,7 @@ class Pattern extends CI_Controller {
             
             $this->db->where('core_plan_id', $this->input->post('core_plan_id')); 
             $this->db->update('core_plan_info', $upd); 
+            $this->save_core_breakdowns((int) $this->input->post('core_plan_id'), $this->input->post('core_plan_date'));
                             
             redirect('core-production'); 
         }   
@@ -1867,6 +1870,8 @@ class Pattern extends CI_Controller {
                 a.core_maker_rate,
                 IFNULL(a.is_coated, 0) as is_coated,
                 IFNULL(a.coating_rate, 0) as coating_rate,
+                (SELECT COUNT(*) FROM breakdown_log_info bl WHERE bl.department = 'Core Shop' AND bl.ref_id = a.core_plan_id AND bl.status = 'Active') as bd_cnt,
+                (SELECT IFNULL(SUM(bl.duration_mins), 0) FROM breakdown_log_info bl WHERE bl.department = 'Core Shop' AND bl.ref_id = a.core_plan_id AND bl.status = 'Active') as bd_mins,
                 DATEDIFF(current_date(), a.core_plan_date) as days 
                 from core_plan_info as a
                 left join customer_info as b on b.customer_id = a.customer_id
@@ -1945,12 +1950,67 @@ class Pattern extends CI_Controller {
         {
             $data['iso_label'] = $row;     
         } 
+
+        $data['breakdown_type_opt'] = $this->db->query(
+            "SELECT breakdown_type_id, breakdown_type_name, breakdown_code FROM breakdown_type_info WHERE department = 'Core Shop' AND status = 'Active' ORDER BY breakdown_type_name ASC"
+        )->result_array();
          
         
         $data['pagination'] = $this->pagination->create_links();
         
         $this->load->view('page/core-production',$data); 
 	} 
+
+    private function save_core_breakdowns($core_plan_id, $core_plan_date = null)
+    {
+        $id = (int) $core_plan_id;
+        if ($id <= 0) return;
+
+        $this->db->where('department', 'Core Shop');
+        $this->db->where('ref_id', $id);
+        $this->db->where('status', 'Active');
+        $this->db->update('breakdown_log_info', array(
+            'status'           => 'Delete',
+            'updated_by'       => (int) $this->session->userdata('cr_user_id'),
+            'updated_datetime' => date('Y-m-d H:i:s'),
+        ));
+
+        $types   = (array) $this->input->post('bd_type_id');
+        $froms   = (array) $this->input->post('bd_time_from');
+        $tos     = (array) $this->input->post('bd_time_to');
+        $remarks = (array) $this->input->post('bd_remarks');
+
+        $count = max(count($types), count($froms), count($tos));
+        for ($i = 0; $i < $count; $i++) {
+            $type_id = (int) ($types[$i] ?? 0);
+            $tf      = trim((string) ($froms[$i] ?? ''));
+            $tt      = trim((string) ($tos[$i] ?? ''));
+            if ($type_id <= 0 || $tf === '' || $tt === '') continue;
+
+            $t1 = strtotime('1970-01-01 ' . $tf);
+            $t2 = strtotime('1970-01-01 ' . $tt);
+            $mins = 0;
+            if ($t1 !== false && $t2 !== false) {
+                $diff = $t2 - $t1;
+                if ($diff < 0) $diff += 86400;
+                $mins = (int) round($diff / 60);
+            }
+
+            $this->db->insert('breakdown_log_info', array(
+                'department'        => 'Core Shop',
+                'ref_id'            => $id,
+                'breakdown_date'    => !empty($core_plan_date) ? $core_plan_date : date('Y-m-d'),
+                'breakdown_type_id' => $type_id,
+                'time_from'         => $tf,
+                'time_to'           => $tt,
+                'duration_mins'     => $mins,
+                'remarks'           => trim((string) ($remarks[$i] ?? '')),
+                'status'            => 'Active',
+                'created_by'        => (int) $this->session->userdata('cr_user_id'),
+                'created_datetime'  => date('Y-m-d H:i:s'),
+            ));
+        }
+    }
     
     public function core_floor_stock()
 	{

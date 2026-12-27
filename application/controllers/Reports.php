@@ -2223,12 +2223,20 @@ class Reports extends CI_Controller {
                 sum(a.produced_box) as produced_box,
                 (sum(a.produced_box) * e.no_of_cavity) as produced_qty,
                 e.piece_weight_per_kg ,
-                SEC_TO_TIME( (TIME_TO_SEC(TIMEDIFF(a.pattern_prod_to_time,a.pattern_prod_from_time)) - TIME_TO_SEC(TIMEDIFF(a.breakdown_to_time,a.breakdown_from_time))) * a.manpower_comsumption)  as man_hr,
-                (a.produced_box / ( (TIME_TO_SEC(TIMEDIFF(a.pattern_prod_to_time,a.pattern_prod_from_time)) - TIME_TO_SEC(TIMEDIFF(a.breakdown_to_time,a.breakdown_from_time))) * a.manpower_comsumption) * (3600) ) as eff,
-                DATE_FORMAT(SEC_TO_TIME(TIME_TO_SEC(TIMEDIFF(a.breakdown_to_time, a.breakdown_from_time))), '%H:%i') AS breakdown,
-                TIME_TO_SEC(TIMEDIFF(a.breakdown_to_time, a.breakdown_from_time)) AS breakdown_sec,
-                a.breakdown_remarks
+                SEC_TO_TIME( (TIME_TO_SEC(TIMEDIFF(a.pattern_prod_to_time,a.pattern_prod_from_time)) - COALESCE(NULLIF(bl.bd_sec, 0), GREATEST(0, IFNULL(TIME_TO_SEC(TIMEDIFF(a.breakdown_to_time,a.breakdown_from_time)), 0)))) * a.manpower_comsumption)  as man_hr,
+                (a.produced_box / ( (TIME_TO_SEC(TIMEDIFF(a.pattern_prod_to_time,a.pattern_prod_from_time)) - COALESCE(NULLIF(bl.bd_sec, 0), GREATEST(0, IFNULL(TIME_TO_SEC(TIMEDIFF(a.breakdown_to_time,a.breakdown_from_time)), 0)))) * a.manpower_comsumption) * (3600) ) as eff,
+                DATE_FORMAT(SEC_TO_TIME(COALESCE(NULLIF(bl.bd_sec, 0), GREATEST(0, IFNULL(TIME_TO_SEC(TIMEDIFF(a.breakdown_to_time, a.breakdown_from_time)), 0)))), '%H:%i') AS breakdown,
+                COALESCE(NULLIF(bl.bd_sec, 0), GREATEST(0, IFNULL(TIME_TO_SEC(TIMEDIFF(a.breakdown_to_time, a.breakdown_from_time)), 0))) AS breakdown_sec,
+                COALESCE(NULLIF(bl.bd_remarks, ''), a.breakdown_remarks) AS breakdown_remarks
                 from moulding_log_item_info as a 
+                left join (
+                    select bl_i.ref_id, sum(bl_i.duration_mins) * 60 as bd_sec,
+                           group_concat(concat(bl_i.department, ' - ', ifnull(bt.breakdown_type_name, 'Breakdown'), case when bl_i.remarks is not null and bl_i.remarks != '' then concat(': ', bl_i.remarks) else '' end) order by bl_i.breakdown_log_id separator ' | ') as bd_remarks
+                    from breakdown_log_info as bl_i
+                    left join breakdown_type_info as bt on bt.breakdown_type_id = bl_i.breakdown_type_id
+                    where bl_i.department in ('Moulding','Fettling') and bl_i.status = 'Active'
+                    group by bl_i.ref_id
+                ) as bl on bl.ref_id = a.moulding_log_item_id
                 left join work_planning_info as b on b.work_planning_id = a.work_planning_id
                 left join customer_info as d on d.customer_id = b.customer_id
                 left join pattern_info as e on e.pattern_id = b.pattern_id 
@@ -4340,15 +4348,28 @@ class Reports extends CI_Controller {
             (a.end_units - a.start_units) as units, 
             TIMEDIFF(a.ideal_hrs_to,a.ideal_hrs_from ) as ideal_hrs1 , 
             IF(
-                    a.total_hrs = '' OR a.total_hrs IS NULL,
-                    TIME_FORMAT(
-                        SEC_TO_TIME(TIME_TO_SEC(a.ideal_hrs_to) - TIME_TO_SEC(a.ideal_hrs_from)),
-                        '%H:%i:%s'
-                    ),
-                    a.total_hrs
+                    IFNULL(bl.bd_sec, 0) > 0,
+                    TIME_FORMAT(SEC_TO_TIME(bl.bd_sec), '%H:%i:%s'),
+                    IF(
+                        a.total_hrs = '' OR a.total_hrs IS NULL,
+                        TIME_FORMAT(
+                            SEC_TO_TIME(GREATEST(0, IFNULL(TIME_TO_SEC(a.ideal_hrs_to) - TIME_TO_SEC(a.ideal_hrs_from), 0))),
+                            '%H:%i:%s'
+                        ),
+                        a.total_hrs
+                    )
                 ) AS ideal_hrs,
+            COALESCE(NULLIF(bl.bd_remarks, ''), a.breakdown_remarks) AS bd_remarks,
             f.*
             from melting_heat_log_info as a 
+            left join (
+                select bl_i.ref_id, sum(bl_i.duration_mins) * 60 as bd_sec,
+                       group_concat(concat(ifnull(bt.breakdown_type_name, 'Breakdown'), case when bl_i.remarks is not null and bl_i.remarks != '' then concat(': ', bl_i.remarks) else '' end) order by bl_i.breakdown_log_id separator ' | ') as bd_remarks
+                from breakdown_log_info as bl_i
+                left join breakdown_type_info as bt on bt.breakdown_type_id = bl_i.breakdown_type_id
+                where bl_i.department = 'Melting' and bl_i.status = 'Active'
+                group by bl_i.ref_id
+            ) as bl on bl.ref_id = a.melting_heat_log_id
             left join melting_item_info as b on b.melting_heat_log_id = a.melting_heat_log_id
             left join work_planning_info as c on c.work_planning_id = b.work_planning_id
             left join customer_info as d on d.customer_id = c.customer_id
@@ -5401,7 +5422,8 @@ class Reports extends CI_Controller {
                     if(a.fe_sulphur = '',0, a.fe_sulphur) as fe_sulphur,  
                     if(a.inoculant = '',0, a.inoculant) as inoculant,  
                     if(a.pyrometer_tip = '',0, a.pyrometer_tip) as pyrometer_tip,  
-                    TIMEDIFF(a.ideal_hrs_to , a.ideal_hrs_from) as ideal_hrs,
+                    SEC_TO_TIME(COALESCE(NULLIF(bl.bd_sec, 0), GREATEST(0, IFNULL(TIME_TO_SEC(TIMEDIFF(a.ideal_hrs_to , a.ideal_hrs_from)), 0)))) as ideal_hrs,
+                    COALESCE(NULLIF(bl.bd_remarks, ''), a.breakdown_remarks) as bd_remarks,
                     sum(b.pouring_box) as pouring_box,
                     sum(b.pouring_box * d.bunch_weight) as liq_metal,
                     (((a.end_units - a.start_units) / sum(b.pouring_box * d.bunch_weight) )* 1000) as unit_per_ton,
@@ -5425,6 +5447,14 @@ class Reports extends CI_Controller {
                     ) - sum(b.pouring_box * d.bunch_weight)
                     ) melt_loss
                     from melting_heat_log_info as a
+                    left join (
+                        select bl_i.ref_id, sum(bl_i.duration_mins) * 60 as bd_sec,
+                               group_concat(concat(ifnull(bt.breakdown_type_name, 'Breakdown'), case when bl_i.remarks is not null and bl_i.remarks != '' then concat(': ', bl_i.remarks) else '' end) order by bl_i.breakdown_log_id separator ' | ') as bd_remarks
+                        from breakdown_log_info as bl_i
+                        left join breakdown_type_info as bt on bt.breakdown_type_id = bl_i.breakdown_type_id
+                        where bl_i.department = 'Melting' and bl_i.status = 'Active'
+                        group by bl_i.ref_id
+                    ) as bl on bl.ref_id = a.melting_heat_log_id
                     left join melting_item_info as b on b.melting_heat_log_id = a.melting_heat_log_id
                     left join work_planning_info as c on c.work_planning_id = b.work_planning_id
                     left join pattern_info as d on d.pattern_id = c.pattern_id
@@ -8700,6 +8730,95 @@ class Reports extends CI_Controller {
         
         $this->load->view('page/reports/headcode_wise_rejection_report',$data); 
 	} 
+
+    public function breakdown_analysis_report()
+    {
+        if (!$this->session->userdata('cr_logged_in')) redirect('login');
+
+        $data['js'] = '';
+        $data['dept_opt'] = array(
+            'Melting'   => 'Melting',
+            'Moulding'  => 'Moulding',
+            'Fettling'  => 'Fettling',
+            'Core Shop' => 'Core Shop',
+        );
+
+        $from = trim((string) $this->input->post('srch_from_date'));
+        $to   = trim((string) $this->input->post('srch_to_date'));
+        $dept = trim((string) $this->input->post('srch_department'));
+
+        if ($from === '') $from = date('Y-m-01');
+        if ($to === '')   $to   = date('Y-m-d');
+
+        $data['srch_from_date']  = $from;
+        $data['srch_to_date']    = $to;
+        $data['srch_department'] = $dept;
+
+        $where = "bl.status = 'Active' AND bl.breakdown_date BETWEEN ? AND ?";
+        $params = array($from, $to);
+        if ($dept !== '') {
+            $where .= " AND bl.department = ?";
+            $params[] = $dept;
+        }
+
+        // Detailed log rows
+        $data['record_list'] = $this->db->query("
+            SELECT
+                bl.breakdown_log_id,
+                bl.breakdown_date,
+                bl.department,
+                bl.ref_id,
+                COALESCE(bt.breakdown_type_name, 'Unspecified') AS breakdown_type_name,
+                COALESCE(bt.breakdown_code, '') AS breakdown_code,
+                bl.time_from,
+                bl.time_to,
+                bl.duration_mins,
+                bl.remarks
+            FROM breakdown_log_info AS bl
+            LEFT JOIN breakdown_type_info AS bt ON bt.breakdown_type_id = bl.breakdown_type_id
+            WHERE {$where}
+            ORDER BY bl.breakdown_date DESC, bl.breakdown_log_id DESC
+        ", $params)->result_array();
+
+        // Pareto aggregation by Breakdown Type
+        $pareto = $this->db->query("
+            SELECT
+                COALESCE(bt.breakdown_type_name, 'Unspecified') AS type_name,
+                bl.department,
+                COUNT(*) AS cnt,
+                SUM(bl.duration_mins) AS total_mins
+            FROM breakdown_log_info AS bl
+            LEFT JOIN breakdown_type_info AS bt ON bt.breakdown_type_id = bl.breakdown_type_id
+            WHERE {$where}
+            GROUP BY bl.breakdown_type_id, bt.breakdown_type_name, bl.department
+            ORDER BY total_mins DESC
+        ", $params)->result_array();
+
+        $grandMins = 0;
+        foreach ($pareto as $p) {
+            $grandMins += (int) ($p['total_mins'] ?? 0);
+        }
+        $cum = 0;
+        foreach ($pareto as &$p) {
+            $m = (int) ($p['total_mins'] ?? 0);
+            $cum += $m;
+            $p['total_mins'] = $m;
+            $p['cum_pct'] = ($grandMins > 0) ? round(($cum / $grandMins) * 100, 1) : 0;
+        }
+        $data['pareto'] = $pareto;
+        $data['grand_mins'] = $grandMins;
+
+        // Department summary
+        $data['dept_summary'] = $this->db->query("
+            SELECT bl.department, COUNT(*) AS cnt, SUM(bl.duration_mins) AS total_mins
+            FROM breakdown_log_info AS bl
+            WHERE {$where}
+            GROUP BY bl.department
+            ORDER BY total_mins DESC
+        ", $params)->result_array();
+
+        $this->load->view('page/reports/breakdown_analysis_report', $data);
+    }
     
     
 }

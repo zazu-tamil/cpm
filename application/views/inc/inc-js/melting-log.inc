@@ -54,7 +54,29 @@ jQuery(function($) {
                     $('#edit_modal #ideal_hrs_from').val(d.ideal_hrs_from) ;  
                     $('#edit_modal #ideal_hrs_to').val(d.ideal_hrs_to).change() ;   
                     $('#edit_modal #breakdown_remarks').val(d.breakdown_remarks) ;   
-                    $('#edit_modal #remarks').val(d.remarks) ;                      
+                    $('#edit_modal #remarks').val(d.remarks) ;
+
+                    // Populate Breakdown Log rows
+                    var $bdBody = $('#edit_modal .bd-log-body');
+                    var $bdTpl = $bdBody.find('tr.bd-row:first').clone();
+                    $bdTpl.find('input, select').val('');
+                    $bdTpl.find('.bd-mins').text('0');
+                    var bdList = d.breakdowns || [];
+                    $bdBody.empty();
+                    if (bdList.length) {
+                        $.each(bdList, function(i, b) {
+                            var $r = $bdTpl.clone();
+                            $r.find('[name="bd_type_id[]"]').val(b.breakdown_type_id);
+                            $r.find('[name="bd_time_from[]"]').val(String(b.time_from || '').slice(0, 5));
+                            $r.find('[name="bd_time_to[]"]').val(String(b.time_to || '').slice(0, 5));
+                            $r.find('[name="bd_remarks[]"]').val(b.remarks || '');
+                            $r.find('.bd-mins').text(b.duration_mins || 0);
+                            $bdBody.append($r);
+                        });
+                    } else {
+                        $bdBody.append($bdTpl);
+                    }
+                    recalcBdTable($('#edit_modal .bd-log-table'));                      
                     $('#edit_modal #pouring_start_time').val(d.pouring_start_time) ;  
                     $('#edit_modal #pouring_finish_time').val(d.pouring_finish_time) ;  
                     $('#edit_modal #total_time').val(d.total_time) ;  
@@ -386,6 +408,53 @@ jQuery(function($) {
         $('#edit_modal [name="ideal_hrs_from"], #edit_modal [name="ideal_hrs_to"]').on('change keyup', function() {
             calculateBreakdownHours('edit_modal');
         });
+    });
+
+    function calcBdMins(fromStr, toStr) {
+        if (!fromStr || !toStr) return 0;
+        var f = fromStr.split(':'), t = toStr.split(':');
+        if (f.length < 2 || t.length < 2) return 0;
+        var m1 = parseInt(f[0], 10) * 60 + parseInt(f[1], 10);
+        var m2 = parseInt(t[0], 10) * 60 + parseInt(t[1], 10);
+        var diff = m2 - m1;
+        if (diff < 0) diff += 1440;
+        return diff;
+    }
+
+    function recalcBdTable($tbl) {
+        var total = 0;
+        $tbl.find('tbody tr.bd-row').each(function() {
+            var mins = calcBdMins($(this).find('.bd-from').val(), $(this).find('.bd-to').val());
+            $(this).find('.bd-mins').text(mins);
+            total += mins;
+        });
+        var hrs = Math.floor(total / 60);
+        var rem = total % 60;
+        var lbl = hrs > 0 ? (hrs + 'h ' + rem + 'm') : (rem + 'm');
+        $tbl.closest('.panel').find('.bd-total-label').text('Total: ' + lbl);
+    }
+
+    $(document).on('click', '.btn-add-bd-row', function() {
+        var $tbl = $(this).closest('.panel').find('.bd-log-table');
+        var $clone = $tbl.find('tbody tr.bd-row:first').clone();
+        $clone.find('input, select').val('');
+        $clone.find('.bd-mins').text('0');
+        $tbl.find('tbody').append($clone);
+    });
+
+    $(document).on('click', '.btn-del-bd-row', function() {
+        var $tbl = $(this).closest('.bd-log-table');
+        if ($tbl.find('tbody tr.bd-row').length > 1) {
+            $(this).closest('tr').remove();
+        } else {
+            $(this).closest('tr').find('input, select').val('');
+            $(this).closest('tr').find('.bd-mins').text('0');
+        }
+        recalcBdTable($tbl);
+    });
+
+    $(document).on('change keyup', '.bd-from, .bd-to', function() {
+        recalcBdTable($(this).closest('.bd-log-table'));
     });
 
 });

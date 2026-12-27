@@ -242,11 +242,11 @@
                                         </div>
                                     </div>
                                 </div>
-                                <div class="row">
+                                <div class="row hide">
                                     <div class="form-group col-md-3">
                                         <label>Breakdown Time From [<i class="text-red">24 Hrs</i>]</label>
                                         <input class="form-control" type="text" name="breakdown_from_time"
-                                            id="breakdown_from_time" value="00:00:00" required="true" data-mask>
+                                            id="breakdown_from_time" value="00:00:00" data-mask>
                                     </div>
                                     <div class="form-group col-md-3">
                                         <label>Breakdown Time To [<i class="text-red">24 Hrs</i>]</label>
@@ -267,6 +267,54 @@
                                         <label>Breakdown Remarks</label>
                                         <textarea class="form-control" name="breakdown_remarks" id="breakdown_remarks" placeholder="Breakdown Reason"></textarea>
                                     </div> 
+                                </div>
+                                <div class="row">
+                                    <div class="col-md-12">
+                                        <div class="panel panel-warning" style="margin-bottom:10px;">
+                                            <div class="panel-heading" style="padding:6px 10px;">
+                                                <strong><i class="fa fa-wrench"></i> Breakdown Log (Moulding)</strong>
+                                                <span class="pull-right">
+                                                    <span class="label label-danger bd-total-label" style="margin-right:6px;">Total: 0m</span>
+                                                    <button type="button" class="btn btn-success btn-xs btn-add-bd-row"><i class="fa fa-plus"></i> Add Breakdown</button>
+                                                </span>
+                                            </div>
+                                            <div class="table-responsive">
+                                                <table class="table table-bordered table-condensed bd-log-table" style="margin:0;">
+                                                    <thead>
+                                                        <tr>
+                                                            <th style="width:230px;">Breakdown Type</th>
+                                                            <th style="width:125px;">Time From</th>
+                                                            <th style="width:125px;">Time To</th>
+                                                            <th style="width:80px;" class="text-center">Mins</th>
+                                                            <th>Reason / Remarks</th>
+                                                            <th style="width:42px;" class="text-center">#</th>
+                                                        </tr>
+                                                    </thead>
+                                                    <tbody class="bd-log-body">
+                                                        <tr class="bd-row">
+                                                            <td>
+                                                                <select name="bd_type_id[]" class="form-control input-sm">
+                                                                    <option value="">-- Select Type --</option>
+                                                                    <?php foreach (($breakdown_type_groups ?? array()) as $dept => $list) { ?>
+                                                                        <optgroup label="<?php echo html_escape($dept); ?>">
+                                                                            <?php foreach ($list as $bt) { ?>
+                                                                                <option value="<?php echo (int) $bt['breakdown_type_id']; ?>"><?php echo html_escape($bt['breakdown_type_name']); ?></option>
+                                                                            <?php } ?>
+                                                                        </optgroup>
+                                                                    <?php } ?>
+                                                                </select>
+                                                            </td>
+                                                            <td><input type="time" name="bd_time_from[]" class="form-control input-sm bd-from"></td>
+                                                            <td><input type="time" name="bd_time_to[]" class="form-control input-sm bd-to"></td>
+                                                            <td class="text-center" style="vertical-align:middle;"><span class="bd-mins">0</span></td>
+                                                            <td><input type="text" name="bd_remarks[]" class="form-control input-sm" placeholder="Reason / remarks"></td>
+                                                            <td class="text-center" style="vertical-align:middle;"><button type="button" class="btn btn-danger btn-xs btn-del-bd-row" title="Remove"><i class="fa fa-trash"></i></button></td>
+                                                        </tr>
+                                                    </tbody>
+                                                </table>
+                                            </div>
+                                        </div>
+                                    </div>
                                 </div>
                                 <div class="row">
                                     <div class="form-group col-md-3">
@@ -497,11 +545,11 @@
                                         </div>
                                     </div>
                                 </div>
-                                <div class="row">
+                                <div class="row hide">
                                     <div class="form-group col-md-3">
                                         <label>Breakdown Time From [<i class="text-red">24 Hrs</i>]</label>
                                         <input class="form-control" type="text" name="breakdown_from_time"
-                                            id="breakdown_from_time" value="00:00:00" required="true" data-mask>
+                                            id="breakdown_from_time" value="00:00:00" data-mask>
                                     </div>
                                     <div class="form-group col-md-3">
                                         <label>Breakdown Time To [<i class="text-red">24 Hrs</i>]</label>
@@ -522,6 +570,54 @@
                                         <label>Breakdown Remarks</label>
                                         <textarea class="form-control" name="breakdown_remarks" id="breakdown_remarks" placeholder="Breakdown Reason"></textarea>
                                     </div> 
+                                </div>
+                                <div class="row">
+                                    <div class="col-md-12">
+                                        <div class="panel panel-warning" style="margin-bottom:10px;">
+                                            <div class="panel-heading" style="padding:6px 10px;">
+                                                <strong><i class="fa fa-wrench"></i> Breakdown Log (Moulding)</strong>
+                                                <span class="pull-right">
+                                                    <span class="label label-danger bd-total-label" style="margin-right:6px;">Total: 0m</span>
+                                                    <button type="button" class="btn btn-success btn-xs btn-add-bd-row"><i class="fa fa-plus"></i> Add Breakdown</button>
+                                                </span>
+                                            </div>
+                                            <div class="table-responsive">
+                                                <table class="table table-bordered table-condensed bd-log-table" style="margin:0;">
+                                                    <thead>
+                                                        <tr>
+                                                            <th style="width:230px;">Breakdown Type</th>
+                                                            <th style="width:125px;">Time From</th>
+                                                            <th style="width:125px;">Time To</th>
+                                                            <th style="width:80px;" class="text-center">Mins</th>
+                                                            <th>Reason / Remarks</th>
+                                                            <th style="width:42px;" class="text-center">#</th>
+                                                        </tr>
+                                                    </thead>
+                                                    <tbody class="bd-log-body">
+                                                        <tr class="bd-row">
+                                                            <td>
+                                                                <select name="bd_type_id[]" class="form-control input-sm">
+                                                                    <option value="">-- Select Type --</option>
+                                                                    <?php foreach (($breakdown_type_groups ?? array()) as $dept => $list) { ?>
+                                                                        <optgroup label="<?php echo html_escape($dept); ?>">
+                                                                            <?php foreach ($list as $bt) { ?>
+                                                                                <option value="<?php echo (int) $bt['breakdown_type_id']; ?>"><?php echo html_escape($bt['breakdown_type_name']); ?></option>
+                                                                            <?php } ?>
+                                                                        </optgroup>
+                                                                    <?php } ?>
+                                                                </select>
+                                                            </td>
+                                                            <td><input type="time" name="bd_time_from[]" class="form-control input-sm bd-from"></td>
+                                                            <td><input type="time" name="bd_time_to[]" class="form-control input-sm bd-to"></td>
+                                                            <td class="text-center" style="vertical-align:middle;"><span class="bd-mins">0</span></td>
+                                                            <td><input type="text" name="bd_remarks[]" class="form-control input-sm" placeholder="Reason / remarks"></td>
+                                                            <td class="text-center" style="vertical-align:middle;"><button type="button" class="btn btn-danger btn-xs btn-del-bd-row" title="Remove"><i class="fa fa-trash"></i></button></td>
+                                                        </tr>
+                                                    </tbody>
+                                                </table>
+                                            </div>
+                                        </div>
+                                    </div>
                                 </div>
                                 <div class="row">
                                      

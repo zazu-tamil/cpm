@@ -94,7 +94,7 @@
              <li <?php if($this->uri->segment(1, 0) === 'work-planning-list') echo 'class="active"'; ?>><a href="<?php echo site_url('work-planning-list') ?>"><i class="fa fa-circle-o"></i> Daily Planning List</a></li> 
            </ul>
         </li>  
-        <li class="treeview <?php if(in_array($this->uri->segment(1, 0),array('moulding-material','moulding-heatcode-log'))) echo 'active'; ?>">
+        <li class="treeview <?php if(in_array($this->uri->segment(1, 0),array('moulding-material','moulding-heatcode-log','fettling-breakdown-log'))) echo 'active'; ?>">
           <a href="#">
             <i class="fa fa-book"></i> <span>Meterial Consumption</span>
             <span class="pull-right-container">
@@ -105,6 +105,7 @@
             <li <?php if($this->uri->segment(1, 0) === 'moulding-material') echo 'class="active"'; ?>><a href="<?php echo site_url('moulding-material') ?>"><i class="fa fa-circle-o"></i>Material Consumed</a></li> 
             <li <?php if($this->uri->segment(1, 0) === 'moulding-heatcode-log') echo 'class="active"'; ?>><a href="<?php echo site_url('moulding-heatcode-log') ?>"><i class="fa fa-circle-o"></i><strong>Moulding Log Sheet
 </strong></a></li> 
+            <li <?php if($this->uri->segment(1, 0) === 'fettling-breakdown-log') echo 'class="active"'; ?>><a href="<?php echo site_url('fettling-breakdown-log') ?>"><i class="fa fa-circle-o"></i> Fettling Breakdown Log</a></li>
            </ul>
         </li> 
         <?php } ?> 
@@ -211,7 +212,7 @@
         </li>
         <?php } ?> 
         <li class="header">Reports</li>
-        <li class="treeview <?php if(in_array($this->uri->segment(1, 0),array('headcode-wise-stock-report','mis-report','pattern-history-report','heatcode-wise-production-report','work-order-planning-statement', 'work-order-wise-despatch-report','day-production-report','core-stock-reports','production-note','production-summary-report','date-wise-production-report','core-maker-reports','date-wise-planning-report','date-wise-rejection-report','customer-wise-planning-report','customer-wise-production-report','date-wise-melting-report','customer-wise-melting-report','customer-wise-rejection-report','moulding-consumption-report','melting-consumption-report','customer-wise-despatch-report','customer-wise-despatch-summary','grinding-report','rejection-summary-report','work-order-wise-despatch-summary','ms-stock-report','customer-rejection-report'))) echo 'active'; ?>">
+        <li class="treeview <?php if(in_array($this->uri->segment(1, 0),array('breakdown-analysis-report','headcode-wise-stock-report','mis-report','pattern-history-report','heatcode-wise-production-report','work-order-planning-statement', 'work-order-wise-despatch-report','day-production-report','core-stock-reports','production-note','production-summary-report','date-wise-production-report','core-maker-reports','date-wise-planning-report','date-wise-rejection-report','customer-wise-planning-report','customer-wise-production-report','date-wise-melting-report','customer-wise-melting-report','customer-wise-rejection-report','moulding-consumption-report','melting-consumption-report','customer-wise-despatch-report','customer-wise-despatch-summary','grinding-report','rejection-summary-report','work-order-wise-despatch-summary','ms-stock-report','customer-rejection-report'))) echo 'active'; ?>">
           <a href="#">
             <i class="fa fa-print"></i> <span>Reports</span>
             <span class="pull-right-container">
@@ -227,6 +228,7 @@
             
             <li <?php if($this->uri->segment(1, 0) === 'pattern-history-report') echo 'class="active"'; ?>><a href="<?php echo site_url('pattern-history-report') ?>"><i class="fa fa-circle-o"></i>Pattern History Card</a></li>
             <li <?php if($this->uri->segment(1, 0) === 'headcode-wise-stock-report') echo 'class="active"'; ?>><a href="<?php echo site_url('headcode-wise-stock-report') ?>"><i class="fa fa-circle-o"></i>Headcode Wise Stock Report</a></li>
+            <li <?php if($this->uri->segment(1, 0) === 'breakdown-analysis-report') echo 'class="active"'; ?>><a href="<?php echo site_url('breakdown-analysis-report') ?>"><i class="fa fa-circle-o"></i>Breakdown Analysis Report</a></li>
 			<hr />
             <?php if(($this->session->userdata('cr_is_admin') == 1) || ($this->session->userdata('cr_is_admin') == 2) || ($this->session->userdata('cr_is_admin') == 4 )) { ?>  
             <li <?php if($this->uri->segment(1, 0) === 'work-order-planning-statement') echo 'class="active"'; ?>><a href="<?php echo site_url('work-order-planning-statement') ?>"><i class="fa fa-circle-o"></i> PO Planning Statement</a></li>
@@ -284,7 +286,7 @@
         </li>
         <?php if(($this->session->userdata('cr_is_admin') == 1) ) { ?>
         <li class="header">Masters</li>
-        <li class="treeview <?php if(in_array($this->uri->segment(1, 0),array('company-list','vendor-list','core-maker-rate-list','customer-list','uom-list','grade-master-list','grade-list','rejection-type-list','pattern-maker-list','core-maker-list','sub-contractor-list','employee-list', 'user-list','iso-label-list','MRM-target','MRM-target-v2','transporter-list'))) echo 'active'; ?>">
+        <li class="treeview <?php if(in_array($this->uri->segment(1, 0),array('company-list','vendor-list','core-maker-rate-list','customer-list','uom-list','grade-master-list','grade-list','rejection-type-list','breakdown-type-list','pattern-maker-list','core-maker-list','sub-contractor-list','employee-list', 'user-list','iso-label-list','MRM-target','MRM-target-v2','transporter-list'))) echo 'active'; ?>">
           <a href="#">
             <i class="fa fa-cubes"></i> <span>Master</span>
             <span class="pull-right-container">
@@ -307,6 +309,7 @@
             <li <?php if($this->uri->segment(1, 0) === 'grade-master-list') echo 'class="active"'; ?>><a href="<?php echo site_url('grade-master-list') ?>"><i class="fa fa-circle-o"></i> Grade Master (Parent)</a></li>
             <li <?php if($this->uri->segment(1, 0) === 'grade-list') echo 'class="active"'; ?>><a href="<?php echo site_url('grade-list') ?>"><i class="fa fa-circle-o"></i> Grade List (Child)</a></li>
             <li <?php if($this->uri->segment(1, 0) === 'rejection-type-list') echo 'class="active"'; ?>><a href="<?php echo site_url('rejection-type-list') ?>"><i class="fa fa-circle-o"></i> Rejection Type  List</a></li>
+            <li <?php if($this->uri->segment(1, 0) === 'breakdown-type-list') echo 'class="active"'; ?>><a href="<?php echo site_url('breakdown-type-list') ?>"><i class="fa fa-circle-o"></i> Breakdown Type List</a></li>
             <li <?php if($this->uri->segment(1, 0) === 'employee-list') echo 'class="active"'; ?>><a href="<?php echo site_url('employee-list') ?>"><i class="fa fa-circle-o"></i> Employee List</a></li>
             <li <?php if($this->uri->segment(1, 0) === 'user-list') echo 'class="active"'; ?>><a href="<?php echo site_url('user-list') ?>"><i class="fa fa-circle-o"></i> Login User List</a></li>
             <li <?php if($this->uri->segment(1, 0) === 'iso-label-list') echo 'class="active"'; ?>><a href="<?php echo site_url('iso-label-list') ?>"><i class="fa fa-circle-o"></i> ISO Label List</a></li>

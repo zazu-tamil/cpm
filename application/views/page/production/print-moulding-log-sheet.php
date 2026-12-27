@@ -178,6 +178,53 @@ echo "</pre>"; */
                              </div> 
                             
                          </div> 
+                         <div class="row">
+                             <div class="form-group col-sm-12">
+                               <label><ins>Breakdown Details (Moulding / Fettling)</ins> :</label>
+                               <?php if (!empty($breakdown_logs)) {
+                                   $tot_bd_mins = 0;
+                               ?>
+                                 <table class="table table-bordered table-condensed" style="margin:4px 0 8px;">
+                                   <thead>
+                                     <tr>
+                                       <th style="width:35px;">#</th>
+                                       <th style="width:95px;">Dept</th>
+                                       <th>Breakdown Type</th>
+                                       <th style="width:85px;" class="text-center">From</th>
+                                       <th style="width:85px;" class="text-center">To</th>
+                                       <th style="width:70px;" class="text-center">Mins</th>
+                                       <th>Reason / Remarks</th>
+                                     </tr>
+                                   </thead>
+                                   <tbody>
+                                     <?php foreach ($breakdown_logs as $bi => $bd) {
+                                         $bm = (int) ($bd['duration_mins'] ?? 0);
+                                         $tot_bd_mins += $bm;
+                                     ?>
+                                       <tr>
+                                         <td><?php echo ($bi + 1); ?></td>
+                                         <td><?php echo html_escape($bd['department']); ?></td>
+                                         <td><?php echo html_escape($bd['breakdown_type_name']); ?></td>
+                                         <td class="text-center"><?php echo html_escape(substr((string) $bd['time_from'], 0, 5)); ?></td>
+                                         <td class="text-center"><?php echo html_escape(substr((string) $bd['time_to'], 0, 5)); ?></td>
+                                         <td class="text-center"><?php echo $bm; ?></td>
+                                         <td><?php echo html_escape((string) ($bd['remarks'] ?? '')); ?></td>
+                                       </tr>
+                                     <?php } ?>
+                                   </tbody>
+                                   <tfoot>
+                                     <tr>
+                                       <th colspan="5" class="text-right">Total Breakdown</th>
+                                       <th class="text-center"><?php echo $tot_bd_mins; ?> min</th>
+                                       <th><?php echo floor($tot_bd_mins / 60) . 'h ' . ($tot_bd_mins % 60) . 'm'; ?></th>
+                                     </tr>
+                                   </tfoot>
+                                 </table>
+                               <?php } else { ?>
+                                 <span class="text-muted">No breakdown recorded.</span>
+                               <?php } ?>
+                             </div>
+                         </div>
                          <div class="row"> 
                              <div class="form-group col-sm-6">
                                 <label><ins>Modification Details in Pattern</ins> : </label> <br />

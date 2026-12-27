@@ -112,20 +112,20 @@ class Dashboard_v2_model extends CI_Model {
                     q.work_planning_id,
                     SUM(q.produced_box) AS produced_box,
                     SUM(
-                        GREATEST(0, IFNULL(TIME_TO_SEC(TIMEDIFF(q.breakdown_to_time, q.breakdown_from_time)), 0))
+                        COALESCE(NULLIF(bl.bd_sec, 0), GREATEST(0, IFNULL(TIME_TO_SEC(TIMEDIFF(q.breakdown_to_time, q.breakdown_from_time)), 0)))
                     ) AS bd_sec,
                     AVG(
                         CASE
                             WHEN q.manpower_comsumption > 0
                              AND (
                                  IFNULL(TIME_TO_SEC(TIMEDIFF(q.pattern_prod_to_time, q.pattern_prod_from_time)), 0)
-                                 - GREATEST(0, IFNULL(TIME_TO_SEC(TIMEDIFF(q.breakdown_to_time, q.breakdown_from_time)), 0))
+                                 - COALESCE(NULLIF(bl.bd_sec, 0), GREATEST(0, IFNULL(TIME_TO_SEC(TIMEDIFF(q.breakdown_to_time, q.breakdown_from_time)), 0)))
                              ) > 0
                             THEN (
                                 q.produced_box / (
                                     (
                                         TIME_TO_SEC(TIMEDIFF(q.pattern_prod_to_time, q.pattern_prod_from_time))
-                                        - GREATEST(0, IFNULL(TIME_TO_SEC(TIMEDIFF(q.breakdown_to_time, q.breakdown_from_time)), 0))
+                                        - COALESCE(NULLIF(bl.bd_sec, 0), GREATEST(0, IFNULL(TIME_TO_SEC(TIMEDIFF(q.breakdown_to_time, q.breakdown_from_time)), 0)))
                                     ) * q.manpower_comsumption
                                 )
                             ) * 3600
@@ -133,6 +133,12 @@ class Dashboard_v2_model extends CI_Model {
                         END
                     ) AS eff
                 FROM moulding_log_item_info AS q
+                LEFT JOIN (
+                    SELECT ref_id, SUM(duration_mins) * 60 AS bd_sec
+                    FROM breakdown_log_info
+                    WHERE department IN ('Moulding', 'Fettling') AND status = 'Active'
+                    GROUP BY ref_id
+                ) AS bl ON bl.ref_id = q.moulding_log_item_id
                 WHERE q.status = 'Active'
                 GROUP BY q.work_planning_id
             ) AS ml ON ml.work_planning_id = wp.work_planning_id
@@ -413,18 +419,24 @@ class Dashboard_v2_model extends CI_Model {
                 SELECT
                     q.work_planning_id,
                     SUM(q.produced_box) AS produced_box,
-                    SUM(GREATEST(0, IFNULL(TIME_TO_SEC(TIMEDIFF(q.breakdown_to_time, q.breakdown_from_time)), 0))) AS bd_sec,
+                    SUM(COALESCE(NULLIF(bl.bd_sec, 0), GREATEST(0, IFNULL(TIME_TO_SEC(TIMEDIFF(q.breakdown_to_time, q.breakdown_from_time)), 0)))) AS bd_sec,
                     AVG(
                         CASE
                             WHEN q.manpower_comsumption > 0
                              AND (IFNULL(TIME_TO_SEC(TIMEDIFF(q.pattern_prod_to_time, q.pattern_prod_from_time)), 0)
-                                 - GREATEST(0, IFNULL(TIME_TO_SEC(TIMEDIFF(q.breakdown_to_time, q.breakdown_from_time)), 0))) > 0
+                                 - COALESCE(NULLIF(bl.bd_sec, 0), GREATEST(0, IFNULL(TIME_TO_SEC(TIMEDIFF(q.breakdown_to_time, q.breakdown_from_time)), 0)))) > 0
                             THEN (q.produced_box / ((TIME_TO_SEC(TIMEDIFF(q.pattern_prod_to_time, q.pattern_prod_from_time))
-                                 - GREATEST(0, IFNULL(TIME_TO_SEC(TIMEDIFF(q.breakdown_to_time, q.breakdown_from_time)), 0))) * q.manpower_comsumption)) * 3600
+                                 - COALESCE(NULLIF(bl.bd_sec, 0), GREATEST(0, IFNULL(TIME_TO_SEC(TIMEDIFF(q.breakdown_to_time, q.breakdown_from_time)), 0)))) * q.manpower_comsumption)) * 3600
                             ELSE NULL
                         END
                     ) AS eff
                 FROM moulding_log_item_info AS q
+                LEFT JOIN (
+                    SELECT ref_id, SUM(duration_mins) * 60 AS bd_sec
+                    FROM breakdown_log_info
+                    WHERE department IN ('Moulding', 'Fettling') AND status = 'Active'
+                    GROUP BY ref_id
+                ) AS bl ON bl.ref_id = q.moulding_log_item_id
                 WHERE q.status = 'Active'
                 GROUP BY q.work_planning_id
             ) AS ml ON ml.work_planning_id = wp.work_planning_id
@@ -815,13 +827,19 @@ class Dashboard_v2_model extends CI_Model {
             SELECT COUNT(*) AS cnt FROM (
                 SELECT
                     wp.planning_date,
-                    AVG(q.produced_box / ((TIME_TO_SEC(TIMEDIFF(q.pattern_prod_to_time, q.pattern_prod_from_time)) - GREATEST(0, IFNULL(TIME_TO_SEC(TIMEDIFF(q.breakdown_to_time, q.breakdown_from_time)), 0))) * q.manpower_comsumption) * 3600) AS eff
+                    AVG(q.produced_box / ((TIME_TO_SEC(TIMEDIFF(q.pattern_prod_to_time, q.pattern_prod_from_time)) - COALESCE(NULLIF(bl.bd_sec, 0), GREATEST(0, IFNULL(TIME_TO_SEC(TIMEDIFF(q.breakdown_to_time, q.breakdown_from_time)), 0)))) * q.manpower_comsumption) * 3600) AS eff
                 FROM moulding_log_item_info AS q
                 INNER JOIN work_planning_info AS wp ON wp.work_planning_id = q.work_planning_id AND wp.status != 'Delete'
+                LEFT JOIN (
+                    SELECT ref_id, SUM(duration_mins) * 60 AS bd_sec
+                    FROM breakdown_log_info
+                    WHERE department IN ('Moulding', 'Fettling') AND status = 'Active'
+                    GROUP BY ref_id
+                ) AS bl ON bl.ref_id = q.moulding_log_item_id
                 WHERE q.status = 'Active'
                   AND wp.planning_date BETWEEN ? AND ?
                   AND q.manpower_comsumption > 0
-                  AND (TIME_TO_SEC(TIMEDIFF(q.pattern_prod_to_time, q.pattern_prod_from_time)) - GREATEST(0, IFNULL(TIME_TO_SEC(TIMEDIFF(q.breakdown_to_time, q.breakdown_from_time)), 0))) > 0
+                  AND (TIME_TO_SEC(TIMEDIFF(q.pattern_prod_to_time, q.pattern_prod_from_time)) - COALESCE(NULLIF(bl.bd_sec, 0), GREATEST(0, IFNULL(TIME_TO_SEC(TIMEDIFF(q.breakdown_to_time, q.breakdown_from_time)), 0)))) > 0
                 GROUP BY wp.planning_date
                 HAVING eff < 3.75
             ) AS x

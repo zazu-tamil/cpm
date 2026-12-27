@@ -828,6 +828,8 @@ class Production extends CI_Controller {
                 );
             
                 $this->db->insert('moulding_log_item_info', $ins); 
+                $moulding_log_item_id = (int) $this->db->insert_id();
+                $this->save_moulding_breakdowns($moulding_log_item_id, $this->input->post('pattern_prod_from_datetime'));
                 
                 
                 $this->session->set_userdata('machine_on_time', $this->input->post('machine_on_time')); 
@@ -890,6 +892,7 @@ class Production extends CI_Controller {
             
             $this->db->where('moulding_log_item_id', $this->input->post('moulding_log_item_id'));
             $this->db->update('moulding_log_item_info', $upd); 
+            $this->save_moulding_breakdowns((int) $this->input->post('moulding_log_item_id'), $this->input->post('pattern_prod_from_datetime'));
             
             /* if($this->input->post('leftout_box') > 0){
                  $this->db->where('work_planning_id', $this->input->post('work_planning_id'));
@@ -1029,17 +1032,18 @@ class Production extends CI_Controller {
                 a.prt_work_plan_id,
                 DATEDIFF(current_date(), a.planning_date) as days,  
                 SEC_TO_TIME(TIME_TO_SEC(TIMEDIFF(a1.pattern_prod_to_time,a1.pattern_prod_from_time))) as prod_hrs,
-                SEC_TO_TIME(TIME_TO_SEC(TIMEDIFF(a1.breakdown_to_time,a1.breakdown_from_time))) as breakdown_hrs,
-                SEC_TO_TIME( (TIME_TO_SEC(TIMEDIFF(a1.pattern_prod_to_time,a1.pattern_prod_from_time)) - TIME_TO_SEC(TIMEDIFF(a1.breakdown_to_time,a1.breakdown_from_time))) * a1.manpower_comsumption)  as man_hr1,
-                SEC_TO_TIME( (TIME_TO_SEC(TIMEDIFF(concat(a1.pattern_prod_to_datetime ,' ', a1.pattern_prod_to_time),concat(a1.pattern_prod_from_datetime ,' ', a1.pattern_prod_from_time))) - TIME_TO_SEC(TIMEDIFF(a1.breakdown_to_time,a1.breakdown_from_time))) * a1.manpower_comsumption)  as man_hr,
-                (a1.produced_box / ( (TIME_TO_SEC(TIMEDIFF(a1.pattern_prod_to_time,a1.pattern_prod_from_time)) - TIME_TO_SEC(TIMEDIFF(a1.breakdown_to_time,a1.breakdown_from_time))) * a1.manpower_comsumption )  * (3600) ) as eff1, 
-                (a1.produced_box / ( (TIME_TO_SEC(TIMEDIFF(concat(a1.pattern_prod_to_datetime ,' ', a1.pattern_prod_to_time),concat(a1.pattern_prod_from_datetime ,' ', a1.pattern_prod_from_time))) - TIME_TO_SEC(TIMEDIFF(a1.breakdown_to_time,a1.breakdown_from_time))) * a1.manpower_comsumption )  * (3600) ) as eff 
+                SEC_TO_TIME(COALESCE(NULLIF(bl.bd_sec, 0), GREATEST(0, IFNULL(TIME_TO_SEC(TIMEDIFF(a1.breakdown_to_time,a1.breakdown_from_time)), 0)))) as breakdown_hrs,
+                SEC_TO_TIME( (TIME_TO_SEC(TIMEDIFF(a1.pattern_prod_to_time,a1.pattern_prod_from_time)) - COALESCE(NULLIF(bl.bd_sec, 0), GREATEST(0, IFNULL(TIME_TO_SEC(TIMEDIFF(a1.breakdown_to_time,a1.breakdown_from_time)), 0)))) * a1.manpower_comsumption)  as man_hr1,
+                SEC_TO_TIME( (TIME_TO_SEC(TIMEDIFF(concat(a1.pattern_prod_to_datetime ,' ', a1.pattern_prod_to_time),concat(a1.pattern_prod_from_datetime ,' ', a1.pattern_prod_from_time))) - COALESCE(NULLIF(bl.bd_sec, 0), GREATEST(0, IFNULL(TIME_TO_SEC(TIMEDIFF(a1.breakdown_to_time,a1.breakdown_from_time)), 0)))) * a1.manpower_comsumption)  as man_hr,
+                (a1.produced_box / ( (TIME_TO_SEC(TIMEDIFF(a1.pattern_prod_to_time,a1.pattern_prod_from_time)) - COALESCE(NULLIF(bl.bd_sec, 0), GREATEST(0, IFNULL(TIME_TO_SEC(TIMEDIFF(a1.breakdown_to_time,a1.breakdown_from_time)), 0)))) * a1.manpower_comsumption )  * (3600) ) as eff1, 
+                (a1.produced_box / ( (TIME_TO_SEC(TIMEDIFF(concat(a1.pattern_prod_to_datetime ,' ', a1.pattern_prod_to_time),concat(a1.pattern_prod_from_datetime ,' ', a1.pattern_prod_from_time))) - COALESCE(NULLIF(bl.bd_sec, 0), GREATEST(0, IFNULL(TIME_TO_SEC(TIMEDIFF(a1.breakdown_to_time,a1.breakdown_from_time)), 0)))) * a1.manpower_comsumption )  * (3600) ) as eff 
              from work_planning_info as a
              left join work_order_items_info as b on b.work_order_item_id = a.work_order_item_id
              left join customer_info as c on c.customer_id = a.customer_id
              left join pattern_info as d on d.pattern_id = a.pattern_id 
              left join work_order_info as e on e.work_order_id = a.work_order_id
              left join moulding_log_item_info as a1 on a1.work_planning_id = a.work_planning_id and a1.`status` != 'Delete'
+             left join (select ref_id, sum(duration_mins) * 60 as bd_sec from breakdown_log_info where department in ('Moulding','Fettling') and status = 'Active' group by ref_id) as bl on bl.ref_id = a1.moulding_log_item_id
              where a.`status` != 'Delete' and d.`status` = 'Active' and
              a.planning_date = '". $srch_date."' and a.shift = '". $srch_shift ."'
              order by a.work_planning_id asc
@@ -1059,9 +1063,76 @@ class Production extends CI_Controller {
         }
         
         $data['shift_opt'] = array('Shift-A' => 'Shift-A' , 'Shift-B' => 'Shift-B', 'Shift-C' => 'Shift-C'); 
+        $btRows = $this->db->query(
+            "SELECT breakdown_type_id, department, breakdown_type_name, breakdown_code
+             FROM breakdown_type_info
+             WHERE department = 'Moulding' AND status = 'Active'
+             ORDER BY department ASC, breakdown_type_name ASC"
+        )->result_array();
+        $data['breakdown_type_groups'] = array();
+        foreach ($btRows as $bt) {
+            $data['breakdown_type_groups'][$bt['department']][] = $bt;
+        }
           
         
         $this->load->view('page/production/moulding-headcode-log',$data); 
+    }
+
+    private function save_moulding_breakdowns($moulding_log_item_id, $breakdown_date = null)
+    {
+        $id = (int) $moulding_log_item_id;
+        if ($id <= 0) return;
+
+        $this->db->where_in('department', array('Moulding', 'Fettling'));
+        $this->db->where('ref_id', $id);
+        $this->db->where('status', 'Active');
+        $this->db->update('breakdown_log_info', array(
+            'status'           => 'Delete',
+            'updated_by'       => (int) $this->session->userdata('cr_user_id'),
+            'updated_datetime' => date('Y-m-d H:i:s'),
+        ));
+
+        $types   = (array) $this->input->post('bd_type_id');
+        $froms   = (array) $this->input->post('bd_time_from');
+        $tos     = (array) $this->input->post('bd_time_to');
+        $remarks = (array) $this->input->post('bd_remarks');
+
+        $count = max(count($types), count($froms), count($tos));
+        for ($i = 0; $i < $count; $i++) {
+            $type_id = (int) ($types[$i] ?? 0);
+            $tf      = trim((string) ($froms[$i] ?? ''));
+            $tt      = trim((string) ($tos[$i] ?? ''));
+            if ($type_id <= 0 || $tf === '' || $tt === '') continue;
+
+            $btRow = $this->db->query(
+                "SELECT department FROM breakdown_type_info WHERE breakdown_type_id = ? LIMIT 1",
+                array($type_id)
+            )->row_array();
+            $dept = !empty($btRow['department']) ? $btRow['department'] : 'Moulding';
+
+            $t1 = strtotime('1970-01-01 ' . $tf);
+            $t2 = strtotime('1970-01-01 ' . $tt);
+            $mins = 0;
+            if ($t1 !== false && $t2 !== false) {
+                $diff = $t2 - $t1;
+                if ($diff < 0) $diff += 86400;
+                $mins = (int) round($diff / 60);
+            }
+
+            $this->db->insert('breakdown_log_info', array(
+                'department'        => $dept,
+                'ref_id'            => $id,
+                'breakdown_date'    => !empty($breakdown_date) ? $breakdown_date : date('Y-m-d'),
+                'breakdown_type_id' => $type_id,
+                'time_from'         => $tf,
+                'time_to'           => $tt,
+                'duration_mins'     => $mins,
+                'remarks'           => trim((string) ($remarks[$i] ?? '')),
+                'status'            => 'Active',
+                'created_by'        => (int) $this->session->userdata('cr_user_id'),
+                'created_datetime'  => date('Y-m-d H:i:s'),
+            ));
+        }
     }
     
     public function melting_log_old()
@@ -1473,6 +1544,8 @@ class Production extends CI_Controller {
                          }             
                     }
                 }
+
+                $this->save_melting_breakdowns($melting_heat_log_id, $this->input->post('melting_date'));
            
             redirect('melting-log');  
         }
@@ -1554,6 +1627,7 @@ class Production extends CI_Controller {
             
             $this->db->where('melting_heat_log_id', $this->input->post('melting_heat_log_id'));
             $this->db->update('melting_heat_log_info', $upd); 
+            $this->save_melting_breakdowns((int) $this->input->post('melting_heat_log_id'), $this->input->post('melting_date'));
             
             
             $this->db->delete('melting_item_info', 'melting_heat_log_id = ' . $this->input->post('melting_heat_log_id')); 
@@ -1884,15 +1958,20 @@ class Production extends CI_Controller {
                 (a.end_units - a.start_units) as units, 
                 TIMEDIFF(a.ideal_hrs_to,a.ideal_hrs_from ) as ideal_hrs1 , 
                 IF(
-                    a.total_hrs = '' OR a.total_hrs IS NULL,
-                    TIME_FORMAT(
-                        SEC_TO_TIME(TIME_TO_SEC(a.ideal_hrs_to) - TIME_TO_SEC(a.ideal_hrs_from)),
-                        '%H:%i:%s'
-                    ),
-                    a.total_hrs
+                    IFNULL(bl.bd_sec, 0) > 0,
+                    TIME_FORMAT(SEC_TO_TIME(bl.bd_sec), '%H:%i:%s'),
+                    IF(
+                        a.total_hrs = '' OR a.total_hrs IS NULL,
+                        TIME_FORMAT(
+                            SEC_TO_TIME(GREATEST(0, IFNULL(TIME_TO_SEC(a.ideal_hrs_to) - TIME_TO_SEC(a.ideal_hrs_from), 0))),
+                            '%H:%i:%s'
+                        ),
+                        a.total_hrs
+                    )
                 ) AS ideal_hrs,
                 DATEDIFF(current_date(), a.melting_date) as days  
                 from melting_heat_log_info as a 
+                left join (select ref_id, sum(duration_mins) * 60 as bd_sec from breakdown_log_info where department = 'Melting' and status = 'Active' group by ref_id) as bl on bl.ref_id = a.melting_heat_log_id
                 where a.`status` = 'Active'  
                 and a.planning_date = '". $srch_date."' and a.shift = '". $srch_shift ."'
                 order by a.melting_heat_log_id
@@ -2045,9 +2124,64 @@ class Production extends CI_Controller {
         {
             $data['iso_label'] = $row;     
         } 
+
+        $data['breakdown_type_opt'] = $this->db->query(
+            "SELECT breakdown_type_id, breakdown_type_name, breakdown_code FROM breakdown_type_info WHERE department = 'Melting' AND status = 'Active' ORDER BY breakdown_type_name ASC"
+        )->result_array();
           
         
         $this->load->view('page/production/melting-log',$data); 
+    }
+
+    private function save_melting_breakdowns($melting_heat_log_id, $melting_date = null)
+    {
+        $id = (int) $melting_heat_log_id;
+        if ($id <= 0) return;
+
+        $this->db->where('department', 'Melting');
+        $this->db->where('ref_id', $id);
+        $this->db->where('status', 'Active');
+        $this->db->update('breakdown_log_info', array(
+            'status'           => 'Delete',
+            'updated_by'       => (int) $this->session->userdata('cr_user_id'),
+            'updated_datetime' => date('Y-m-d H:i:s'),
+        ));
+
+        $types   = (array) $this->input->post('bd_type_id');
+        $froms   = (array) $this->input->post('bd_time_from');
+        $tos     = (array) $this->input->post('bd_time_to');
+        $remarks = (array) $this->input->post('bd_remarks');
+
+        $count = max(count($types), count($froms), count($tos));
+        for ($i = 0; $i < $count; $i++) {
+            $type_id = (int) ($types[$i] ?? 0);
+            $tf      = trim((string) ($froms[$i] ?? ''));
+            $tt      = trim((string) ($tos[$i] ?? ''));
+            if ($type_id <= 0 || $tf === '' || $tt === '') continue;
+
+            $t1 = strtotime('1970-01-01 ' . $tf);
+            $t2 = strtotime('1970-01-01 ' . $tt);
+            $mins = 0;
+            if ($t1 !== false && $t2 !== false) {
+                $diff = $t2 - $t1;
+                if ($diff < 0) $diff += 86400;
+                $mins = (int) round($diff / 60);
+            }
+
+            $this->db->insert('breakdown_log_info', array(
+                'department'        => 'Melting',
+                'ref_id'            => $id,
+                'breakdown_date'    => !empty($melting_date) ? $melting_date : date('Y-m-d'),
+                'breakdown_type_id' => $type_id,
+                'time_from'         => $tf,
+                'time_to'           => $tt,
+                'duration_mins'     => $mins,
+                'remarks'           => trim((string) ($remarks[$i] ?? '')),
+                'status'            => 'Active',
+                'created_by'        => (int) $this->session->userdata('cr_user_id'),
+                'created_datetime'  => date('Y-m-d H:i:s'),
+            ));
+        }
     }
 
     public function quality_check_v2()
@@ -5198,7 +5332,23 @@ class Production extends CI_Controller {
         foreach ($query->result_array() as $row)
         {
             $data['iso_label'] = $row;     
-        }       
+        }
+
+        $data['breakdown_logs'] = $this->db->query("
+            SELECT
+                bl.department,
+                COALESCE(bt.breakdown_type_name, 'Unspecified') AS breakdown_type_name,
+                bl.time_from,
+                bl.time_to,
+                bl.duration_mins,
+                bl.remarks
+            FROM breakdown_log_info AS bl
+            LEFT JOIN breakdown_type_info AS bt ON bt.breakdown_type_id = bl.breakdown_type_id
+            WHERE bl.department IN ('Moulding', 'Fettling')
+              AND bl.ref_id = ?
+              AND bl.status = 'Active'
+            ORDER BY bl.breakdown_log_id ASC
+        ", array((int) $moulding_log_item_id))->result_array();       
          
         $this->load->view('page/production/print-moulding-log-sheet',$data); 
             
@@ -5281,5 +5431,197 @@ class Production extends CI_Controller {
             
             
 	} 
+
+    private function _calc_breakdown_mins($time_from, $time_to)
+    {
+        if (empty($time_from) || empty($time_to)) return 0;
+        $fromParts = explode(':', trim((string) $time_from));
+        $toParts   = explode(':', trim((string) $time_to));
+        if (count($fromParts) < 2 || count($toParts) < 2) return 0;
+        $fromM = ((int) $fromParts[0]) * 60 + ((int) $fromParts[1]);
+        $toM   = ((int) $toParts[0]) * 60 + ((int) $toParts[1]);
+        $diff  = $toM - $fromM;
+        if ($diff < 0) $diff += 1440; // overnight shift support
+        return $diff;
+    }
+
+    public function fettling_breakdown_log()
+    {
+        if (!$this->session->userdata('cr_logged_in')) redirect();
+        $role = (int) $this->session->userdata('cr_is_admin');
+        if (!in_array($role, array(1, 2), true)) {
+            $this->session->set_flashdata('error', 'Access denied.');
+            redirect('dash');
+        }
+
+        $data['js'] = '';
+        $data['shift_opt'] = array(
+            'Shift-A' => 'Shift-A',
+            'Shift-B' => 'Shift-B',
+            'Shift-C' => 'Shift-C',
+        );
+
+        $data['breakdown_type_opt'] = $this->db->query(
+            "SELECT breakdown_type_id, breakdown_type_name, breakdown_code
+             FROM breakdown_type_info
+             WHERE department = 'Fettling' AND status = 'Active'
+             ORDER BY breakdown_type_name ASC"
+        )->result_array();
+
+        $action = trim((string) $this->input->post('form_action'));
+
+        // Handle Add (multi-row)
+        if ($action === 'add_fettling_breakdown') {
+            $bDate   = trim((string) $this->input->post('breakdown_date'));
+            $shift   = trim((string) $this->input->post('shift'));
+            $types   = $this->input->post('breakdown_type_id');
+            $froms   = $this->input->post('time_from');
+            $tos     = $this->input->post('time_to');
+            $remarks = $this->input->post('remarks');
+
+            if ($bDate === '' || $shift === '') {
+                $this->session->set_flashdata('error', 'Planning Date and Shift are required.');
+                redirect('fettling-breakdown-log');
+            }
+
+            $inserted = 0;
+            $uid = (int) $this->session->userdata('cr_user_id');
+            $now = date('Y-m-d H:i:s');
+
+            if (is_array($types)) {
+                foreach ($types as $idx => $tid) {
+                    $type_id = (int) $tid;
+                    $t_from  = trim((string) ($froms[$idx] ?? ''));
+                    $t_to    = trim((string) ($tos[$idx] ?? ''));
+                    $rem     = trim((string) ($remarks[$idx] ?? ''));
+                    if ($type_id <= 0 || $t_from === '' || $t_to === '') continue;
+
+                    $mins = $this->_calc_breakdown_mins($t_from, $t_to);
+                    $this->db->insert('breakdown_log_info', array(
+                        'department'        => 'Fettling',
+                        'ref_id'            => 0,
+                        'breakdown_date'    => $bDate,
+                        'shift'             => $shift,
+                        'breakdown_type_id' => $type_id,
+                        'time_from'         => strlen($t_from) === 5 ? $t_from . ':00' : $t_from,
+                        'time_to'           => strlen($t_to) === 5 ? $t_to . ':00' : $t_to,
+                        'duration_mins'     => $mins,
+                        'remarks'           => $rem,
+                        'status'            => 'Active',
+                        'created_by'        => $uid,
+                        'created_datetime'  => $now,
+                    ));
+                    $inserted++;
+                }
+            }
+
+            if ($inserted > 0) {
+                $this->session->set_flashdata('success', $inserted . ' Fettling breakdown record(s) saved.');
+            } else {
+                $this->session->set_flashdata('error', 'Please enter at least one valid breakdown row.');
+            }
+            redirect('fettling-breakdown-log');
+        }
+
+        // Handle Edit (single row)
+        if ($action === 'edit_fettling_breakdown') {
+            $id      = (int) $this->input->post('breakdown_log_id');
+            $bDate   = trim((string) $this->input->post('breakdown_date'));
+            $shift   = trim((string) $this->input->post('shift'));
+            $type_id = (int) $this->input->post('breakdown_type_id');
+            $t_from  = trim((string) $this->input->post('time_from'));
+            $t_to    = trim((string) $this->input->post('time_to'));
+            $rem     = trim((string) $this->input->post('remarks'));
+
+            if ($id > 0 && $bDate !== '' && $shift !== '' && $type_id > 0 && $t_from !== '' && $t_to !== '') {
+                $mins = $this->_calc_breakdown_mins($t_from, $t_to);
+                $this->db->where('breakdown_log_id', $id);
+                $this->db->where('department', 'Fettling');
+                $this->db->update('breakdown_log_info', array(
+                    'breakdown_date'    => $bDate,
+                    'shift'             => $shift,
+                    'breakdown_type_id' => $type_id,
+                    'time_from'         => strlen($t_from) === 5 ? $t_from . ':00' : $t_from,
+                    'time_to'           => strlen($t_to) === 5 ? $t_to . ':00' : $t_to,
+                    'duration_mins'     => $mins,
+                    'remarks'           => $rem,
+                    'updated_by'        => (int) $this->session->userdata('cr_user_id'),
+                    'updated_datetime'  => date('Y-m-d H:i:s'),
+                ));
+                $this->session->set_flashdata('success', 'Fettling breakdown updated successfully.');
+            } else {
+                $this->session->set_flashdata('error', 'All required fields must be filled.');
+            }
+            redirect('fettling-breakdown-log');
+        }
+
+        // Filter parameters (POST)
+        $from  = trim((string) $this->input->post('srch_from_date'));
+        $to    = trim((string) $this->input->post('srch_to_date'));
+        $shift = trim((string) $this->input->post('srch_shift'));
+
+        if ($from === '') $from = date('Y-m-01');
+        if ($to === '')   $to   = date('Y-m-d');
+
+        $data['srch_from_date'] = $from;
+        $data['srch_to_date']   = $to;
+        $data['srch_shift']     = $shift;
+
+        $where  = "bl.department = 'Fettling' AND bl.status = 'Active' AND bl.breakdown_date BETWEEN ? AND ?";
+        $params = array($from, $to);
+        if ($shift !== '') {
+            $where   .= " AND bl.shift = ?";
+            $params[] = $shift;
+        }
+
+        $data['record_list'] = $this->db->query("
+            SELECT
+                bl.breakdown_log_id,
+                bl.breakdown_date,
+                bl.shift,
+                bl.breakdown_type_id,
+                COALESCE(bt.breakdown_type_name, 'Unspecified') AS breakdown_type_name,
+                COALESCE(bt.breakdown_code, '') AS breakdown_code,
+                bl.time_from,
+                bl.time_to,
+                bl.duration_mins,
+                bl.remarks
+            FROM breakdown_log_info AS bl
+            LEFT JOIN breakdown_type_info AS bt ON bt.breakdown_type_id = bl.breakdown_type_id
+            WHERE {$where}
+            ORDER BY bl.breakdown_date DESC, bl.breakdown_log_id DESC
+        ", $params)->result_array();
+
+        $totalMins = 0;
+        foreach ($data['record_list'] as $row) {
+            $totalMins += (int) ($row['duration_mins'] ?? 0);
+        }
+        $data['total_mins'] = $totalMins;
+
+        $this->load->view('page/production/fettling-breakdown-log', $data);
+    }
+
+    public function fettling_breakdown_delete($id = 0)
+    {
+        if (!$this->session->userdata('cr_logged_in')) redirect();
+        $role = (int) $this->session->userdata('cr_is_admin');
+        if (!in_array($role, array(1, 2), true)) {
+            $this->session->set_flashdata('error', 'Access denied.');
+            redirect('dash');
+        }
+
+        $id = (int) $id;
+        if ($id > 0) {
+            $this->db->where('breakdown_log_id', $id);
+            $this->db->where('department', 'Fettling');
+            $this->db->update('breakdown_log_info', array(
+                'status'           => 'Delete',
+                'updated_by'       => (int) $this->session->userdata('cr_user_id'),
+                'updated_datetime' => date('Y-m-d H:i:s'),
+            ));
+            $this->session->set_flashdata('success', 'Fettling breakdown deleted.');
+        }
+        redirect('fettling-breakdown-log');
+    }
     
 }

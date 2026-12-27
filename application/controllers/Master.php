@@ -4276,4 +4276,125 @@ class Master extends CI_Controller {
 
         $this->load->view('page/vendor-list', $data);
     }
+
+    public function breakdown_type_list()
+    {
+        if (!$this->session->userdata('cr_logged_in')) redirect('login');
+        if ((int) $this->session->userdata('cr_is_admin') !== 1) redirect('dash');
+
+        $data['js'] = 'breakdown-type.inc';
+        $data['flash_success'] = $this->session->flashdata('bt_success');
+        $data['flash_error']   = $this->session->flashdata('bt_error');
+        $data['dept_opt'] = array(
+            'Melting'   => 'Melting',
+            'Moulding'  => 'Moulding',
+            'Fettling'  => 'Fettling',
+            'Core Shop' => 'Core Shop',
+        );
+
+        $mode = $this->input->post('mode');
+        if ($mode === 'Add' || $mode === 'Edit') {
+            $dept = trim((string) $this->input->post('department'));
+            $name = trim((string) $this->input->post('breakdown_type_name'));
+            $code = trim((string) $this->input->post('breakdown_code'));
+            if ($dept === '' || $name === '') {
+                $this->session->set_flashdata('bt_error', 'Department and Breakdown Type Name are required.');
+                redirect('breakdown-type-list/' . (int) $this->uri->segment(2, 0));
+            }
+            $payload = array(
+                'department'          => $dept,
+                'breakdown_type_name' => $name,
+                'breakdown_code'      => ($code !== '') ? $code : NULL,
+                'description'         => trim((string) $this->input->post('description')),
+                'status'              => $this->input->post('status') ?: 'Active',
+            );
+
+            if ($mode === 'Add') {
+                $payload['created_by'] = (int) $this->session->userdata('cr_user_id');
+                $payload['created_datetime'] = date('Y-m-d H:i:s');
+                $this->db->insert('breakdown_type_info', $payload);
+                $this->session->set_flashdata('bt_success', 'Breakdown type added successfully.');
+                redirect('breakdown-type-list');
+            } else {
+                $id = (int) $this->input->post('breakdown_type_id');
+                $payload['updated_by'] = (int) $this->session->userdata('cr_user_id');
+                $payload['updated_datetime'] = date('Y-m-d H:i:s');
+                $this->db->where('breakdown_type_id', $id);
+                $this->db->update('breakdown_type_info', $payload);
+                $this->session->set_flashdata('bt_success', 'Breakdown type updated successfully.');
+                redirect('breakdown-type-list/' . (int) $this->uri->segment(2, 0));
+            }
+        }
+
+        if ($mode === 'Delete') {
+            $id = (int) $this->input->post('breakdown_type_id');
+            if ($id > 0) {
+                $this->db->where('breakdown_type_id', $id);
+                $this->db->update('breakdown_type_info', array(
+                    'status'           => 'Delete',
+                    'updated_by'       => (int) $this->session->userdata('cr_user_id'),
+                    'updated_datetime' => date('Y-m-d H:i:s'),
+                ));
+                $this->session->set_flashdata('bt_success', 'Breakdown type deleted.');
+            }
+            redirect('breakdown-type-list/' . (int) $this->uri->segment(2, 0));
+        }
+
+        $srchDept = trim((string) $this->input->get_post('srch_department'));
+        $srchKey  = trim((string) $this->input->get_post('srch_key'));
+        $data['srch_department'] = $srchDept;
+        $data['srch_key'] = $srchKey;
+
+        $whereSql = "status != 'Delete'";
+        $params = array();
+        if ($srchDept !== '') {
+            $whereSql .= " AND department = ?";
+            $params[] = $srchDept;
+        }
+        if ($srchKey !== '') {
+            $whereSql .= " AND (breakdown_type_name LIKE ? OR breakdown_code LIKE ?)";
+            $like = '%' . $srchKey . '%';
+            $params[] = $like;
+            $params[] = $like;
+        }
+
+        $cntRow = $this->db->query("SELECT COUNT(*) AS cnt FROM breakdown_type_info WHERE {$whereSql}", $params)->row_array();
+        $cnt = (int) ($cntRow['cnt'] ?? 0);
+        $data['total_records'] = $cnt;
+
+        $offset = (int) $this->uri->segment(2, 0);
+        $data['sno'] = $offset;
+        $perPage = 20;
+
+        $this->load->library('pagination');
+        $config = array(
+            'base_url'       => site_url('breakdown-type-list'),
+            'total_rows'     => $cnt,
+            'per_page'       => $perPage,
+            'uri_segment'    => 2,
+            'attributes'     => array('class' => 'page-link'),
+            'full_tag_open'  => '<ul class="pagination pagination-sm no-margin pull-right">',
+            'full_tag_close' => '</ul>',
+            'num_tag_open'   => '<li class="page-item">',
+            'num_tag_close'  => '</li>',
+            'cur_tag_open'   => '<li class="page-item active"><a href="#" class="page-link">',
+            'cur_tag_close'  => '</a></li>',
+            'prev_tag_open'  => '<li class="page-item">',
+            'prev_tag_close' => '</li>',
+            'next_tag_open'  => '<li class="page-item">',
+            'next_tag_close' => '</li>',
+            'prev_link'      => 'Prev',
+            'next_link'      => 'Next',
+        );
+        $this->pagination->initialize($config);
+
+        $listParams = array_merge($params, array($offset, $perPage));
+        $data['record_list'] = $this->db->query(
+            "SELECT * FROM breakdown_type_info WHERE {$whereSql} ORDER BY status ASC, department ASC, breakdown_type_name ASC LIMIT ?, ?",
+            $listParams
+        )->result_array();
+        $data['pagination'] = $this->pagination->create_links();
+
+        $this->load->view('page/breakdown-type-list', $data);
+    }
 }

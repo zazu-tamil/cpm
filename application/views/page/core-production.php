@@ -75,7 +75,7 @@
                     <td><?php echo $ls['core_maker']?></td>  
                     <td><?php echo $ls['customer']?></td>  
                     <td><?php echo $ls['pattern_item']?></td> 
-                    <td><?php echo $ls['core_item']?></td> 
+                    <td><?php echo $ls['core_item']?><?php if (!empty($ls['bd_cnt'])) { ?> <span class="label label-danger" title="Breakdown entries"><?php echo (int) $ls['bd_cnt']; ?> BD &middot; <?php echo (int) $ls['bd_mins']; ?>m</span><?php } ?></td> 
                     <td class="text-right"><?php echo number_format((float) ($ls['core_maker_rate'] ?? 0),2);?></td>  
                     <td class="text-center"><?php echo !empty($ls['is_coated']) ? '<span class="label label-success">Yes</span>' : '<span class="label label-default">No</span>';?></td>  
                     <td class="text-right"><?php echo number_format((float) ($ls['coating_rate'] ?? 0),2);?></td>  
@@ -193,6 +193,50 @@
                                 <input class="form-control text-right" type="number" name="amount" id="amount" value="" step="any" readonly="true">                                             
                              </div>
                          </div> 
+                         <div class="row">
+                           <div class="col-md-12">
+                             <div class="panel panel-warning" style="margin-bottom:0;">
+                               <div class="panel-heading" style="padding:6px 10px;">
+                                 <strong><i class="fa fa-wrench"></i> Breakdown Log (Core Shop)</strong>
+                                 <span class="pull-right">
+                                   <span class="label label-danger bd-total-label" style="margin-right:6px;">Total: 0m</span>
+                                   <button type="button" class="btn btn-success btn-xs btn-add-bd-row"><i class="fa fa-plus"></i> Add Breakdown</button>
+                                 </span>
+                               </div>
+                               <div class="table-responsive">
+                                 <table class="table table-bordered table-condensed bd-log-table" style="margin:0;">
+                                   <thead>
+                                     <tr>
+                                       <th style="width:220px;">Breakdown Type</th>
+                                       <th style="width:125px;">Time From</th>
+                                       <th style="width:125px;">Time To</th>
+                                       <th style="width:80px;" class="text-center">Mins</th>
+                                       <th>Reason / Remarks</th>
+                                       <th style="width:42px;" class="text-center">#</th>
+                                     </tr>
+                                   </thead>
+                                   <tbody class="bd-log-body">
+                                     <tr class="bd-row">
+                                       <td>
+                                         <select name="bd_type_id[]" class="form-control input-sm">
+                                           <option value="">-- Select Type --</option>
+                                           <?php foreach (($breakdown_type_opt ?? array()) as $bt) { ?>
+                                             <option value="<?php echo (int) $bt['breakdown_type_id']; ?>"><?php echo html_escape($bt['breakdown_type_name']); ?></option>
+                                           <?php } ?>
+                                         </select>
+                                       </td>
+                                       <td><input type="time" name="bd_time_from[]" class="form-control input-sm bd-from"></td>
+                                       <td><input type="time" name="bd_time_to[]" class="form-control input-sm bd-to"></td>
+                                       <td class="text-center" style="vertical-align:middle;"><span class="bd-mins">0</span></td>
+                                       <td><input type="text" name="bd_remarks[]" class="form-control input-sm" placeholder="Reason / remarks"></td>
+                                       <td class="text-center" style="vertical-align:middle;"><button type="button" class="btn btn-danger btn-xs btn-del-bd-row" title="Remove"><i class="fa fa-trash"></i></button></td>
+                                     </tr>
+                                   </tbody>
+                                 </table>
+                               </div>
+                             </div>
+                           </div>
+                         </div>
                          
                     </div>
                     <div class="modal-footer">
@@ -291,6 +335,50 @@
                                 <input class="form-control text-right" type="number" name="amount" id="amount" value="" step="any" readonly="true">                                             
                              </div>
                          </div>  
+                         <div class="row">
+                           <div class="col-md-12">
+                             <div class="panel panel-warning" style="margin-bottom:0;">
+                               <div class="panel-heading" style="padding:6px 10px;">
+                                 <strong><i class="fa fa-wrench"></i> Breakdown Log (Core Shop)</strong>
+                                 <span class="pull-right">
+                                   <span class="label label-danger bd-total-label" style="margin-right:6px;">Total: 0m</span>
+                                   <button type="button" class="btn btn-success btn-xs btn-add-bd-row"><i class="fa fa-plus"></i> Add Breakdown</button>
+                                 </span>
+                               </div>
+                               <div class="table-responsive">
+                                 <table class="table table-bordered table-condensed bd-log-table" style="margin:0;">
+                                   <thead>
+                                     <tr>
+                                       <th style="width:220px;">Breakdown Type</th>
+                                       <th style="width:125px;">Time From</th>
+                                       <th style="width:125px;">Time To</th>
+                                       <th style="width:80px;" class="text-center">Mins</th>
+                                       <th>Reason / Remarks</th>
+                                       <th style="width:42px;" class="text-center">#</th>
+                                     </tr>
+                                   </thead>
+                                   <tbody class="bd-log-body">
+                                     <tr class="bd-row">
+                                       <td>
+                                         <select name="bd_type_id[]" class="form-control input-sm">
+                                           <option value="">-- Select Type --</option>
+                                           <?php foreach (($breakdown_type_opt ?? array()) as $bt) { ?>
+                                             <option value="<?php echo (int) $bt['breakdown_type_id']; ?>"><?php echo html_escape($bt['breakdown_type_name']); ?></option>
+                                           <?php } ?>
+                                         </select>
+                                       </td>
+                                       <td><input type="time" name="bd_time_from[]" class="form-control input-sm bd-from"></td>
+                                       <td><input type="time" name="bd_time_to[]" class="form-control input-sm bd-to"></td>
+                                       <td class="text-center" style="vertical-align:middle;"><span class="bd-mins">0</span></td>
+                                       <td><input type="text" name="bd_remarks[]" class="form-control input-sm" placeholder="Reason / remarks"></td>
+                                       <td class="text-center" style="vertical-align:middle;"><button type="button" class="btn btn-danger btn-xs btn-del-bd-row" title="Remove"><i class="fa fa-trash"></i></button></td>
+                                     </tr>
+                                   </tbody>
+                                 </table>
+                               </div>
+                             </div>
+                           </div>
+                         </div>
                          
                     </div>
                     <div class="modal-footer">

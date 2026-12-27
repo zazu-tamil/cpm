@@ -87,6 +87,9 @@ $route['inward-testing'] = 'purchase/inward_testing_register';
 $route['production-note'] = 'reports/production_report';
 
 $route['headcode-wise-stock-report'] = 'reports/headcode_wise_stock_report';
+$route['breakdown-analysis-report'] = 'reports/breakdown_analysis_report';
+$route['fettling-breakdown-log'] = 'production/fettling_breakdown_log';
+$route['fettling-breakdown-log/delete/(:num)'] = 'production/fettling_breakdown_delete/$1';
 $route['reports/get-headcode-qc-details'] = 'reports/get_headcode_qc_details';
 $route['reports/update-headcode-qc-item'] = 'reports/update_headcode_qc_item';
 
@@ -224,6 +227,9 @@ $route['grade-master-list'] = 'master/grade_master_list';
 $route['grade-master-list/(:num)'] = 'master/grade_master_list/$1';
 $route['grade-list'] = 'master/grade_list';
 $route['grade-list/(:num)'] = 'master/grade_list/$1';
+
+$route['breakdown-type-list'] = 'master/breakdown_type_list';
+$route['breakdown-type-list/(:num)'] = 'master/breakdown_type_list/$1';
 
 $route['rejection-type-list'] = 'master/rejection_type_list'; 
 $route['rejection-type-list/(:num)'] = 'master/rejection_type_list/$1'; 

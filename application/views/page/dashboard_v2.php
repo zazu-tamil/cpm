@@ -1,5 +1,5 @@
 <?php include_once(VIEWPATH . '/inc/header.php'); ?>
-<link rel="stylesheet" href="<?php echo base_url('asset/css/dashboard-v2.css'); ?>">
+<link rel="stylesheet" href="<?php echo base_url('asset/css/dashboard-v2.css') . '?v=' . (@filemtime(FCPATH . 'asset/css/dashboard-v2.css') ?: '2'); ?>">
 
 <section class="content v2-wrap" id="dashV2Root"
          data-api="<?php echo site_url('dash-v2/api-data'); ?>"

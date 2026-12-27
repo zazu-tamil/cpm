@@ -234,17 +234,18 @@ class Dashboard extends CI_Controller {
                                     a.pattern_prod_to_time,
                                     a.pattern_prod_from_time
                                 )
-                            ) - TIME_TO_SEC(
+                            ) - COALESCE(NULLIF(bl.bd_sec, 0), GREATEST(0, IFNULL(TIME_TO_SEC(
                                 TIMEDIFF(
                                     a.breakdown_to_time,
                                     a.breakdown_from_time
                                 )
-                            )
+                            ), 0)))
                         ) * a.manpower_comsumption
                     ) *(3600)
                 ) AS eff
             FROM
                 moulding_log_item_info AS a
+            LEFT JOIN (SELECT ref_id, SUM(duration_mins) * 60 AS bd_sec FROM breakdown_log_info WHERE department IN ('Moulding','Fettling') AND status = 'Active' GROUP BY ref_id) AS bl ON bl.ref_id = a.moulding_log_item_id
             LEFT JOIN work_planning_info AS b
             ON
                 b.work_planning_id = a.work_planning_id
@@ -287,16 +288,17 @@ class Dashboard extends CI_Controller {
                             q.pattern_prod_to_time,
                             q.pattern_prod_from_time
                         )
-                    ) - TIME_TO_SEC(
+                    ) - COALESCE(NULLIF(bl.bd_sec, 0), GREATEST(0, IFNULL(TIME_TO_SEC(
                         TIMEDIFF(
                             q.breakdown_to_time,
                             q.breakdown_from_time
                         )
-                    )
+                    ), 0)))
                 ) * q.manpower_comsumption
             ) *(3600)
         ) AS eff
         from moulding_log_item_info as q 
+        left join (select ref_id, sum(duration_mins) * 60 as bd_sec from breakdown_log_info where department in ('Moulding','Fettling') and status = 'Active' group by ref_id) as bl on bl.ref_id = q.moulding_log_item_id
         where q.`status` = 'Active'
         group by q.work_planning_id
         ) as b on b.work_planning_id = a.work_planning_id 
@@ -364,17 +366,18 @@ class Dashboard extends CI_Controller {
                                     a.pattern_prod_to_time,
                                     a.pattern_prod_from_time
                                 )
-                            ) - TIME_TO_SEC(
+                            ) - COALESCE(NULLIF(bl.bd_sec, 0), GREATEST(0, IFNULL(TIME_TO_SEC(
                                 TIMEDIFF(
                                     a.breakdown_to_time,
                                     a.breakdown_from_time
                                 )
-                            )
+                            ), 0)))
                         ) * a.manpower_comsumption
                     ) *(3600)
                 ) AS eff
             FROM
                 moulding_log_item_info AS a
+            LEFT JOIN (SELECT ref_id, SUM(duration_mins) * 60 AS bd_sec FROM breakdown_log_info WHERE department IN ('Moulding','Fettling') AND status = 'Active' GROUP BY ref_id) AS bl ON bl.ref_id = a.moulding_log_item_id
             LEFT JOIN work_planning_info AS b
             ON
                 b.work_planning_id = a.work_planning_id

@@ -938,7 +938,15 @@ class General extends CI_Controller {
             foreach($query->result_array() as $row)
             {  
                 $rec_list   = $row;      
-            }  
+            }
+            $bd_query = $this->db->query(
+                "SELECT breakdown_log_id, breakdown_type_id, time_from, time_to, duration_mins, remarks
+                 FROM breakdown_log_info
+                 WHERE department = 'Core Shop' AND ref_id = ? AND status = 'Active'
+                 ORDER BY breakdown_log_id ASC",
+                array((int) $rec_id)
+            );
+            $rec_list['breakdowns'] = $bd_query->result_array();  
           
        }
        
@@ -1016,7 +1024,15 @@ class General extends CI_Controller {
             foreach($query->result_array() as $row)
             {
                 $rec_list  = $row;      
-            }            
+            }
+            $bd_query = $this->db->query(
+                "SELECT breakdown_log_id, department, breakdown_type_id, time_from, time_to, duration_mins, remarks
+                 FROM breakdown_log_info
+                 WHERE department IN ('Moulding', 'Fettling') AND ref_id = ? AND status = 'Active'
+                 ORDER BY breakdown_log_id ASC",
+                array((int) $rec_id)
+            );
+            $rec_list['breakdowns'] = $bd_query->result_array();            
        }
        
        if($table == 'get-melting-log')
@@ -1050,7 +1066,16 @@ class General extends CI_Controller {
             foreach($query->result_array() as $row)
             {
                 $rec_list['itm'][]  = $row;      
-            }          
+            }
+
+            $bd_query = $this->db->query(
+                "SELECT breakdown_log_id, breakdown_type_id, time_from, time_to, duration_mins, remarks
+                 FROM breakdown_log_info
+                 WHERE department = 'Melting' AND ref_id = ? AND status = 'Active'
+                 ORDER BY breakdown_log_id ASC",
+                array((int) $rec_id)
+            );
+            $rec_list['breakdowns'] = $bd_query->result_array();          
        }
        
        
