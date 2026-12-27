@@ -52,6 +52,7 @@
                     <thead>
                     <tr class="bg-blue-gradient"> 
                         <th>Planning Date</th> 
+                        <th>QC Date</th> 
                         <th>Shift</th> 
                         <th>HeadCode</th> 
                         <th class="text-right">Produced Qty</th>  
@@ -63,13 +64,13 @@
                     <tbody>
                         <?php  foreach($record_list as $cust => $info1) {  ?>
                             <tr>
-                                <th colspan="7" class="text-red">Customer : <?php echo $cust; ?></th>
+                                <th colspan="8" class="text-red">Customer : <?php echo $cust; ?></th>
                             </tr>
                          <?php  foreach($info1 as $item => $info2) {  
                             $grp_id = md5($cust . '|' . $item);
                          ?>
                             <tr>
-                                <th colspan="7" class="text-blue">Item : <?php echo $item; ?></th>
+                                <th colspan="8" class="text-blue">Item : <?php echo $item; ?></th>
                             </tr>
                          <?php 
                             $tot_qty = 0; 
@@ -93,6 +94,7 @@
                                 data-produced="<?php echo $produced_qty; ?>"
                                 data-despatch="<?php echo $despatch_qty; ?>">
                                 <td><?php echo (!empty($info['planning_date']) && $info['planning_date'] !== '0000-00-00') ? date('d-M-Y', strtotime($info['planning_date'])) : ''; ?></td>
+                                <td><?php echo !empty($info['qc_date']) ? html_escape($info['qc_date']) : ''; ?></td>
                                 <td><?php echo $info['shift'] ?? ''; ?></td>
                                 <td><?php echo $info['heat_code'] ?? ''; ?><?php if (($info['item_src'] ?? '') === 'Child') { ?> <span class="label label-info">Child</span><?php } ?></td>
                                 <td class="text-right hc-prod"><?php echo $produced_qty; ?></td>
@@ -117,7 +119,7 @@
                             </tr> 
                         <?php }  ?>
                             <tr class="hc-total-row" data-grp="<?php echo $grp_id; ?>">
-                                <th colspan="3" class="text-blue">Total</th>
+                                <th colspan="4" class="text-blue">Total</th>
                                 <th class="text-right hc-tot-prod"><?php echo $tot_produced_qty; ?></th>
                                 <th class="text-right hc-tot-rej"><?php echo $tot_rejection_qty; ?></th>
                                 <th class="text-right hc-tot-desp"><?php echo $tot_despatch_qty; ?></th>
