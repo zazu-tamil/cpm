@@ -22,35 +22,35 @@
             <form action="" method="post" id="frm">
                 <div class="row">
                     <div class="form-group col-md-3">
-                        <label>Planning Date</label>
+                        <label>Planning Date <span class="text-red">*</span></label>
                         <div class="input-group date">
                             <div class="input-group-addon">
                                 <i class="fa fa-calendar"></i>
                             </div>
                             <input type="text" class="form-control pull-right datepicker" id="srch_date"
-                                name="srch_date" value="<?php echo set_value('srch_date',$srch_date) ;?>">
+                                name="srch_date" value="<?php echo set_value('srch_date',$srch_date) ;?>" required>
                         </div>
                     </div>
                     <div class="form-group col-md-3">
-                        <label for="srch_customer">Shift</label>
-                        <?php echo form_dropdown('srch_shift',array('' => 'Select Shift') + $shift_opt ,set_value('srch_shift',$srch_shift) ,' id="srch_shift" class="form-control"');?>
+                        <label for="srch_shift">Shift <span class="text-red">*</span></label>
+                        <?php echo form_dropdown('srch_shift',array('' => 'Select Shift') + $shift_opt ,set_value('srch_shift',$srch_shift) ,' id="srch_shift" class="form-control" required');?>
                     </div>
                     <!-- <div class="form-group col-md-3"> 
                     <label for="srch_customer">Customer</label>
                     <?php echo form_dropdown('srch_customer',array('' => 'Select Customer') + $customer_opt ,set_value('srch_customer',$srch_customer) ,' id="srch_customer" class="form-control"');?>  
                 </div> -->
                     <div class="form-group col-md-6">
-                        <label for="srch_pattern_id">Pattern Item</label>
-                        <?php echo form_dropdown('srch_pattern_id',array('' => 'Select Item') + $pattern_itm_opt ,set_value('srch_pattern_id',$srch_pattern_id) ,' id="srch_pattern_id" class="form-control"');?>
+                        <label for="srch_pattern_id">Pattern Item <span class="text-red">*</span></label>
+                        <?php echo form_dropdown('srch_pattern_id',array('' => 'Select Item') + $pattern_itm_opt ,set_value('srch_pattern_id',$srch_pattern_id) ,' id="srch_pattern_id" class="form-control" required');?>
                     </div>
                     <div class="form-group col-md-4">
-                        <label for="srch_rejection_group">Rejection Group</label>
-                        <?php echo form_dropdown('srch_rejection_group',array('' => 'Select Group') + $rejection_group_opt ,set_value('srch_rejection_group',$srch_rejection_group) ,' id="srch_rejection_group" class="form-control"');?>
+                        <label for="srch_rejection_group">Rejection Group <span class="text-red">*</span></label>
+                        <?php echo form_dropdown('srch_rejection_group',array('' => 'Select Group') + $rejection_group_opt ,set_value('srch_rejection_group',$srch_rejection_group) ,' id="srch_rejection_group" class="form-control" required');?>
                     </div>
                     <div class="form-group col-md-4">
-                        <label for="srch_qc_date">QC Date</label>
+                        <label for="srch_qc_date">QC Date <span class="text-red">*</span></label>
                         <input type="date" class="form-control" name="srch_qc_date" id="srch_qc_date"
-                            value="<?php echo set_value('srch_qc_date',$srch_qc_date);?>" placeholder="QC Date" />
+                            value="<?php echo set_value('srch_qc_date',$srch_qc_date);?>" placeholder="QC Date" required />
                     </div>
                     <div class="col-sm-3 col-md-4" style="margin-top:5px;">
                         <br />

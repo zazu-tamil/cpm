@@ -138,17 +138,22 @@ echo "</pre>";  */
                                 <th colspan="6"><?php echo $shift; ?></th>
                            </tr>
                            <?php  foreach($det1 as $j => $det2) {  
-                            $tot_prod_qty += $det2['produced_qty'];
-                            $tot_rej_qty += $det2['rejection_qty'];
-                            $tot_prod_wt += ($det2['produced_qty'] * $det2['wt']);
-                            $tot_rej_wt += ($det2['rejection_qty'] * $det2['wt']);
+                            $prod_qty = (float) ($det2['produced_qty'] ?? 0);
+                            $rej_qty  = (float) ($det2['rejection_qty'] ?? 0);
+                            $wt       = (float) ($det2['wt'] ?? 0);
+                            $prod_wt  = $prod_qty * $wt;
+                            $rej_wt   = $rej_qty * $wt;
+                            $tot_prod_qty += $prod_qty;
+                            $tot_rej_qty  += $rej_qty;
+                            $tot_prod_wt  += $prod_wt;
+                            $tot_rej_wt   += $rej_wt;
                             ?> 
                            <tr>
                                 <td><strong><?php echo $det2['customer']; ?></strong> <br /><?php echo $det2['pattern_item']; ?></td>
-                                <td class="text-right"><?php echo number_format($det2['produced_qty']); ?></td> 
-                                <td class="text-right"><?php echo number_format(($det2['produced_qty'] * $det2['wt']),3); ?></td>
-                                <td class="text-right"><?php echo number_format($det2['rejection_qty']); ?><hr /><?php if($det2['rejection_qty'] > 0 ) echo number_format(($det2['rejection_qty'] * 100 / $det2['produced_qty']),2). "%"; ?></td> 
-                                <td class="text-right"><?php echo number_format(($det2['rejection_qty'] * $det2['wt']),3); ?><hr /><?php if($det2['rejection_qty'] > 0 ) echo number_format((($det2['rejection_qty'] * $det2['wt'] ) * 100 / ($det2['produced_qty'] * $det2['wt'])),2). "%"; ?></td>
+                                <td class="text-right"><?php echo number_format($prod_qty); ?></td> 
+                                <td class="text-right"><?php echo number_format($prod_wt,3); ?></td>
+                                <td class="text-right"><?php echo number_format($rej_qty); ?><hr /><?php if($rej_qty > 0 && $prod_qty > 0) echo number_format(($rej_qty * 100 / $prod_qty),2). "%"; ?></td> 
+                                <td class="text-right"><?php echo number_format($rej_wt,3); ?><hr /><?php if($rej_qty > 0 && $prod_wt > 0) echo number_format(($rej_wt * 100 / $prod_wt),2). "%"; ?></td>
                                 <td class="no-padding">
                                      <?php if(isset($rej_list[$det2['work_planning_id']])) { ?>
                                     <table class="table table-bordered table-responsive">
@@ -167,23 +172,25 @@ echo "</pre>";  */
                                             </tr>
                                             <?php $tot['rej_qty'] = $tot['rej_wt'] = 0;
                                             foreach($info  as $k => $info1) {  
-                                            $tot['rej_qty'] += $info1['rej_qty'];
-                                            $tot['rej_wt'] += ($info1['rej_qty'] * $det2['wt']);
+                                            $ir_qty = (float) ($info1['rej_qty'] ?? 0);
+                                            $ir_wt  = $ir_qty * $wt;
+                                            $tot['rej_qty'] += $ir_qty;
+                                            $tot['rej_wt']  += $ir_wt;
                                             ?> 
                                             <tr>
                                                 <td><?php echo $info1['rejection_type_name']; ?></td>
-                                                <td class="text-right"><?php echo $info1['rej_qty']; ?></td>
-                                                <td class="text-right"><?php echo number_format(($info1['rej_qty'] * $det2['wt']),3); ?></td>
-                                                <td class="text-right"><?php echo number_format(($info1['rej_qty'] * 100 / ($det2['produced_qty'])),2); ?></td>
-                                                <td class="text-right"><?php echo number_format((($info1['rej_qty'] * $det2['wt']) * 100 / ($det2['produced_qty'] * $det2['wt'])),2); ?></td>
+                                                <td class="text-right"><?php echo $ir_qty; ?></td>
+                                                <td class="text-right"><?php echo number_format($ir_wt,3); ?></td>
+                                                <td class="text-right"><?php echo ($prod_qty > 0) ? number_format(($ir_qty * 100 / $prod_qty),2) : '0.00'; ?></td>
+                                                <td class="text-right"><?php echo ($prod_wt > 0) ? number_format(($ir_wt * 100 / $prod_wt),2) : '0.00'; ?></td>
                                             </tr>
                                              <?php }  ?> 
                                              <tr>
                                                 <th class="text-right">Total - <?php echo $dept; ?></th>
                                                 <th class="text-right"><?php echo number_format($tot['rej_qty'],0); ?></th>
                                                 <th class="text-right"><?php echo number_format($tot['rej_wt'],3); ?></th>
-                                                <th class="text-right"><?php echo number_format(($tot['rej_qty'] * 100 / ($det2['produced_qty'])),2); ?></td>
-                                                <th class="text-right"><?php echo number_format(($tot['rej_wt'] * 100 / ($det2['produced_qty'] * $det2['wt'])),2); ?></td>
+                                                <th class="text-right"><?php echo ($prod_qty > 0) ? number_format(($tot['rej_qty'] * 100 / $prod_qty),2) : '0.00'; ?></th>
+                                                <th class="text-right"><?php echo ($prod_wt > 0) ? number_format(($tot['rej_wt'] * 100 / $prod_wt),2) : '0.00'; ?></th>
                                             </tr> 
                                              <?php }  ?> 
                                              

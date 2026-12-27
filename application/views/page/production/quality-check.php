@@ -18,17 +18,17 @@
             <div class="row">  
                  
                 <div class="col-sm-3 col-md-3">
-                    <label>Planning Date</label>
+                    <label>Planning Date <span class="text-red">*</span></label>
                     <div class="input-group date">
                       <div class="input-group-addon">
                         <i class="fa fa-calendar"></i>
                       </div>
-                      <input type="text" class="form-control pull-right datepicker" id="srch_date" name="srch_date" value="<?php echo set_value('srch_date',$srch_date) ;?>">
+                      <input type="text" class="form-control pull-right datepicker" id="srch_date" name="srch_date" value="<?php echo set_value('srch_date',$srch_date) ;?>" required>
                     </div>
                 </div>
                 <div class="col-md-3"> 
-                    <label for="srch_customer">Shift</label>
-                    <?php echo form_dropdown('srch_shift',array('' => 'Select Shift') + $shift_opt ,set_value('srch_shift',$srch_shift) ,' id="srch_shift" class="form-control"');?>
+                    <label for="srch_shift">Shift <span class="text-red">*</span></label>
+                    <?php echo form_dropdown('srch_shift',array('' => 'Select Shift') + $shift_opt ,set_value('srch_shift',$srch_shift) ,' id="srch_shift" class="form-control" required');?>
                  </div> 
                  
                 <div class="col-sm-3 col-md-2"> 
