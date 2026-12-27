@@ -233,6 +233,103 @@
 <!-- AdminLTE App -->
 <script src="<?php echo base_url() ?>asset/dist/js/adminlte.min.js"></script> 
 <script src="<?php echo base_url() ?>asset/dist/js/demo.js"></script> 
+<script>
+(function($) {
+  var $input = $('#sidebarMenuSearch');
+  if (!$input.length) return;
+  var $clear = $('#sidebarMenuClear');
+  var $icon = $('#sidebarMenuIcon');
+  var $menu = $('.sidebar-menu');
+  var $noMatch = $('#sidebarNoMatch');
+  var $headers = $menu.children('li.header');
+  var $topItems = $menu.children('li').not('.header, #sidebarNoMatch');
+
+  function filterNode($li, q) {
+    var $sub = $li.children('ul.treeview-menu');
+    var ownText = $.trim($li.children('a').text()).toLowerCase();
+    var ownMatch = ownText.indexOf(q) !== -1;
+
+    if ($sub.length) {
+      var childMatched = false;
+      $sub.children('li').each(function() {
+        var $c = $(this);
+        if (!$c.find('a').length) {
+          $c.toggle(false);
+          return;
+        }
+        if (filterNode($c, q)) {
+          childMatched = true;
+        }
+      });
+      var show = ownMatch || childMatched;
+      $li.toggle(show);
+      if (childMatched) {
+        $li.addClass('menu-open');
+        $sub.show();
+      } else if (ownMatch) {
+        $sub.children('li').show();
+        $li.addClass('menu-open');
+        $sub.show();
+      } else {
+        $li.removeClass('menu-open');
+        $sub.hide();
+      }
+      return show;
+    }
+
+    $li.toggle(ownMatch);
+    return ownMatch;
+  }
+
+  function applySearch() {
+    var q = $.trim($input.val()).toLowerCase();
+    if (!q) {
+      $clear.hide();
+      $icon.show();
+      $noMatch.hide();
+      $headers.show();
+      $menu.find('li').not('#sidebarNoMatch').show();
+      $menu.find('li.treeview').each(function() {
+        var $li = $(this);
+        if ($li.hasClass('active')) {
+          $li.addClass('menu-open').children('ul.treeview-menu').show();
+        } else {
+          $li.removeClass('menu-open').children('ul.treeview-menu').hide();
+        }
+      });
+      return;
+    }
+
+    $clear.show();
+    $icon.hide();
+    $headers.hide();
+    var anyMatch = false;
+    $topItems.each(function() {
+      if (filterNode($(this), q)) anyMatch = true;
+    });
+    $noMatch.toggle(!anyMatch);
+  }
+
+  $input.on('input keyup', function(e) {
+    if (e.key === 'Escape') {
+      $input.val('').blur();
+    }
+    applySearch();
+  });
+
+  $clear.on('click', function() {
+    $input.val('').focus();
+    applySearch();
+  });
+
+  $(document).on('keydown', function(e) {
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+      e.preventDefault();
+      $input.focus().select();
+    }
+  });
+})(jQuery);
+</script>
 <!--
 <script src="<?php echo base_url() ?>asset/dist/js/pages/dashboard.js"></script> 
 <script src="<?php echo base_url() ?>asset/bower_components/raphael/raphael.min.js"></script>

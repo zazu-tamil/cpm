@@ -13,8 +13,20 @@
         </div>
       </div>
        
+      <!-- Sidebar Menu Search -->
+      <div class="sidebar-form noprint" style="margin:8px 10px 6px;border-radius:4px;overflow:hidden;">
+        <div class="input-group">
+          <input type="text" id="sidebarMenuSearch" class="form-control" placeholder="Search menu... (Ctrl+K)" autocomplete="off" style="height:32px;font-size:12px;">
+          <span class="input-group-btn">
+            <button type="button" id="sidebarMenuClear" class="btn btn-flat" style="height:32px;display:none;" title="Clear search"><i class="fa fa-times"></i></button>
+            <button type="button" id="sidebarMenuIcon" class="btn btn-flat" style="height:32px;pointer-events:none;"><i class="fa fa-search"></i></button>
+          </span>
+        </div>
+      </div>
+
       <!-- sidebar menu: : style can be found in sidebar.less -->
       <ul class="sidebar-menu" data-widget="tree"> 
+        <li id="sidebarNoMatch" style="display:none;padding:10px 15px;color:#b8c7ce;font-size:12px;"><i class="fa fa-info-circle"></i> No matching menu found</li>
         <li <?php if($this->uri->segment(1, 0) === 'dash') echo 'class="active"'; ?>><a href="<?php echo site_url('dash') ?>"><i class="fa fa-dashboard"></i> <span>Dashboard</span></a></li>
         <?php if($this->session->userdata('cr_is_admin') == 1) { ?>
         <li <?php if($this->uri->segment(1, 0) === 'dash-v2') echo 'class="active"'; ?>><a href="<?php echo site_url('dash-v2') ?>"><i class="fa fa-line-chart"></i> <span>Dashboard v2</span><span class="pull-right-container"><small class="label pull-right bg-green">NEW</small></span></a></li>
