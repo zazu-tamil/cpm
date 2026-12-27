@@ -19,22 +19,38 @@
         <div class="box-body">
              <form method="post" action="" id="frmsearch">          
              <div class="row">  
-                 <div class="form-group col-md-3">
+                 <div class="form-group col-md-2">
+                    <label>Planning Date From</label>
+                    <input type="date" name="srch_from_date" id="srch_from_date" class="form-control" value="<?php echo html_escape($srch_from_date ?? ''); ?>">
+                 </div>
+                 <div class="form-group col-md-2">
+                    <label>Planning Date To</label>
+                    <input type="date" name="srch_to_date" id="srch_to_date" class="form-control" value="<?php echo html_escape($srch_to_date ?? ''); ?>">
+                 </div>
+                 <div class="form-group col-md-2">
+                    <label>Heatcode</label>
+                    <input type="text" name="srch_heat_code" id="srch_heat_code" class="form-control" value="<?php echo html_escape($srch_heat_code ?? ''); ?>" placeholder="e.g. A123">
+                 </div>
+                 <div class="form-group col-md-2">
                     <label>Customer</label>
-                      <div class="input-group">
-                        <?php echo form_dropdown('srch_customer_id',array('' => 'Select Customer') + (!empty($customer_opt) ? $customer_opt : array())  ,set_value('srch_customer_id') ,' id="srch_customer_id" class="form-control" required="true" ');?> 
-                      </div>                                   
+                    <?php echo form_dropdown('srch_customer_id',array('' => 'All Customer') + (!empty($customer_opt) ? $customer_opt : array())  ,set_value('srch_customer_id', $srch_customer_id ?? '') ,' id="srch_customer_id" class="form-control"');?> 
                  </div>  
-                 <div class="form-group col-md-3">
+                 <div class="form-group col-md-2">
                     <label>Pattern</label>
-                      <div class="input-group">
-                        <?php echo form_dropdown('srch_pattern_id',array('' => 'Select Pattern') + (!empty($pattern_opt) ? $pattern_opt : array()) ,set_value('srch_pattern_id') ,' id="srch_pattern_id" class="form-control" required="true"');?> 
-                      </div>                                   
+                    <?php echo form_dropdown('srch_pattern_id',array('' => 'All Pattern') + (!empty($pattern_opt) ? $pattern_opt : array()) ,set_value('srch_pattern_id', $srch_pattern_id ?? '') ,' id="srch_pattern_id" class="form-control"');?> 
                  </div> 
                  <div class="form-group col-md-2 text-left">
                     <br />
                     <button class="btn btn-success" name="btn_show" value="Show Reports"><i class="fa fa-search"></i> Show Reports</button>
-                </div>
+                 </div>
+             </div>
+             <div class="row">
+                 <div class="form-group col-md-4" style="margin-bottom:0;">
+                    <label style="cursor:pointer;font-weight:600;">
+                      <input type="checkbox" name="srch_only_rejected" value="1" <?php echo !empty($srch_only_rejected) ? 'checked' : ''; ?>>
+                      Only Rejected Qty (&gt; 0)
+                    </label>
+                 </div>
              </div>  
             </form>
          </div> 

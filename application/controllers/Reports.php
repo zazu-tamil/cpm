@@ -8155,17 +8155,41 @@ class Reports extends CI_Controller {
         $data['submit_flg'] = false; 
        
       
+       if(isset($_POST['srch_from_date'])) {
+         $data['srch_from_date'] = $srch_from_date = trim((string) $this->input->post('srch_from_date'));
+         $data['srch_to_date']   = $srch_to_date   = trim((string) $this->input->post('srch_to_date'));
+         if ($srch_from_date !== '') {
+           $data['submit_flg'] = true;
+         }
+       } else {
+         $data['srch_from_date'] = $srch_from_date = '';
+         $data['srch_to_date']   = $srch_to_date   = '';
+       }
+
+       if(isset($_POST['srch_heat_code'])) {
+         $data['srch_heat_code'] = $srch_heat_code = trim((string) $this->input->post('srch_heat_code'));
+         if ($srch_heat_code !== '') {
+           $data['submit_flg'] = true;
+         }
+       } else {
+         $data['srch_heat_code'] = $srch_heat_code = '';
+       }
+
+       $data['srch_only_rejected'] = $srch_only_rejected = $this->input->post('srch_only_rejected') ? 1 : 0;
+       if ($srch_only_rejected === 1) {
+         $data['submit_flg'] = true;
+       }
+
        if(isset($_POST['srch_customer_id'])) {
          $data['srch_customer_id'] = $srch_customer_id = $this->input->post('srch_customer_id'); 
-         $data['submit_flg'] = true; 
+         if ($srch_customer_id !== '') $data['submit_flg'] = true; 
        } else {
          $data['srch_customer_id'] = $srch_customer_id = '';
        }
        
         if(isset($_POST['srch_pattern_id'])) {
          $data['srch_pattern_id'] = $srch_pattern_id = $this->input->post('srch_pattern_id'); 
-         
-          $data['submit_flg'] = true; 
+         if ($srch_pattern_id !== '') $data['submit_flg'] = true; 
        } else {
          $data['srch_pattern_id'] = $srch_pattern_id = '';
        }
@@ -8258,20 +8282,33 @@ class Reports extends CI_Controller {
             "; 
 			
 			// and (b.produced_qty - (ifnull(c.rejection_qty,0) + ifnull(d.despatch_qty,0))) > 0
+            $params = array();
+            if(!empty($srch_from_date)) {
+                $to_eff = !empty($srch_to_date) ? $srch_to_date : $srch_from_date;
+                $sql .= " and a.planning_date between ? and ?";
+                $params[] = $srch_from_date;
+                $params[] = $to_eff;
+            }
+            if(!empty($srch_heat_code)) {
+                $sql .= " and concat(e.heat_code, e.days_heat_no) like ?";
+                $params[] = '%' . $srch_heat_code . '%';
+            }
             if(!empty($srch_customer_id) ){
-                $sql.=" and a.customer_id = '". $srch_customer_id ."'"; 
+                $sql .= " and a.customer_id = ?";
+                $params[] = (int) $srch_customer_id;
             }
             if(!empty($srch_pattern_id) ){
-              $sql.=" and a.pattern_id = '". $srch_pattern_id ."'";
+                $sql .= " and a.pattern_id = ?";
+                $params[] = (int) $srch_pattern_id;
+            }
+            if(!empty($srch_only_rejected)) {
+                $sql .= " and ifnull(c.rejection_qty, 0) > 0";
             } 
              
-            $sql.=" order by a.planning_date desc , a.customer_id asc, f.pattern_item  asc ";
+            $sql .= " order by a.planning_date desc , a.customer_id asc, f.pattern_item  asc ";
         
         
-         
-        
-        
-        $query = $this->db->query($sql);
+        $query = $this->db->query($sql, $params);
         
         $data['record_list'] = array();
        
