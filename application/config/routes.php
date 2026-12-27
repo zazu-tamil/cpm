@@ -72,6 +72,13 @@ $route['material-request-slip'] = 'purchase/material_request';
 $route['material-issue-slip'] = 'purchase/material_issue';
 $route['stock-report'] = 'purchase/stock_report';
 
+$route['vendor-po-entry'] = 'purchase/vendor_po_entry';
+$route['vendor-po-list'] = 'purchase/vendor_po_list';
+$route['vendor-po-list/(:num)'] = 'purchase/vendor_po_list/$1';
+$route['vendor-po-edit/(:num)'] = 'purchase/vendor_po_edit/$1';
+$route['vendor-po-delete'] = 'purchase/vendor_po_delete';
+$route['print-vendor-po/(:num)'] = 'purchase/print_vendor_po/$1';
+
 
 $route['inward-testing-entry'] = 'purchase/inward_testing_entry';
 $route['inward-testing'] = 'purchase/inward_testing_register';
@@ -195,6 +202,12 @@ $route['core-maker-rate-list/(:num)'] = 'master/core_maker_rate_list/$1';
 $route['pattern-maker-list'] = 'master/pattern_maker_list';
 $route['pattern-maker-list/(:num)'] = 'master/pattern_maker_list/$1';
  
+$route['company-list'] = 'master/company_list';
+$route['company-list/(:num)'] = 'master/company_list/$1';
+
+$route['vendor-list'] = 'master/vendor_list';
+$route['vendor-list/(:num)'] = 'master/vendor_list/$1';
+
 $route['customer-list'] = 'master/customer_list'; 
 $route['customer-list/(:num)'] = 'master/customer_list/$1';  
 

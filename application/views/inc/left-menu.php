@@ -173,7 +173,7 @@
         </li>
         <?php } ?> 
         <?php if(($this->session->userdata('cr_is_admin') == 1) || ($this->session->userdata('cr_is_admin') == 5 )) { ?> 
-        <li class="treeview <?php if(in_array($this->uri->segment(1, 0),array('purchase-item-list','material-inward','inward-register','material-issue-slip','opening-stock-item-list','stock-report','inward-testing','adj-stock-item-list'))) echo 'active'; ?>">
+        <li class="treeview <?php if(in_array($this->uri->segment(1, 0),array('vendor-po-entry','vendor-po-list','vendor-po-edit','purchase-item-list','material-inward','inward-register','material-issue-slip','opening-stock-item-list','stock-report','inward-testing','adj-stock-item-list'))) echo 'active'; ?>">
           <a href="#">
             <i class="fa fa-book"></i> <span>Purchase</span>
             <span class="pull-right-container">
@@ -181,6 +181,9 @@
             </span>
           </a>
           <ul class="treeview-menu">
+            <li <?php if($this->uri->segment(1, 0) === 'vendor-po-entry') echo 'class="active"'; ?>><a href="<?php echo site_url('vendor-po-entry') ?>"><i class="fa fa-circle-o"></i> Generate Vendor PO</a></li> 
+            <li <?php if($this->uri->segment(1, 0) === 'vendor-po-list') echo 'class="active"'; ?>><a href="<?php echo site_url('vendor-po-list') ?>"><i class="fa fa-circle-o"></i> Vendor PO List</a></li> 
+            <hr />
             <li <?php if($this->uri->segment(1, 0) === 'material-inward') echo 'class="active"'; ?>><a href="<?php echo site_url('material-inward') ?>"><i class="fa fa-circle-o"></i> Material Inward</a></li> 
             <li <?php if($this->uri->segment(1, 0) === 'opening-stock-item-list') echo 'class="active"'; ?>><a href="<?php echo site_url('opening-stock-item-list') ?>"><i class="fa fa-circle-o"></i> Openning Stock Item List</a></li> 
             <li <?php if($this->uri->segment(1, 0) === 'adj-stock-item-list') echo 'class="active"'; ?>><a href="<?php echo site_url('adj-stock-item-list') ?>"><i class="fa fa-circle-o"></i> Stock Adjustment Item List</a></li> 
@@ -191,6 +194,7 @@
             <li <?php if($this->uri->segment(1, 0) === 'material-request-slip') echo 'class="active"'; ?>><a href="<?php echo site_url('material-request-slip') ?>"><i class="fa fa-circle-o"></i> Material Request Slip</a></li> 
             <li <?php if($this->uri->segment(1, 0) === 'material-issue-slip') echo 'class="active"'; ?>><a href="<?php echo site_url('material-issue-slip') ?>"><i class="fa fa-circle-o"></i> Material Issue Slip</a></li> 
             <li <?php if($this->uri->segment(1, 0) === 'stock-report') echo 'class="active"'; ?>><a href="<?php echo site_url('stock-report') ?>"><i class="fa fa-circle-o"></i> Stock Report</a></li> 
+            <li <?php if($this->uri->segment(1, 0) === 'vendor-list') echo 'class="active"'; ?>><a href="<?php echo site_url('vendor-list') ?>"><i class="fa fa-circle-o"></i> Vendor Master</a></li> 
            </ul>
         </li>
         <?php } ?> 
@@ -268,7 +272,7 @@
         </li>
         <?php if(($this->session->userdata('cr_is_admin') == 1) ) { ?>
         <li class="header">Masters</li>
-        <li class="treeview <?php if(in_array($this->uri->segment(1, 0),array('core-maker-rate-list','customer-list','uom-list','grade-master-list','grade-list','rejection-type-list','pattern-maker-list','core-maker-list','sub-contractor-list','employee-list', 'user-list','iso-label-list','MRM-target','MRM-target-v2','transporter-list'))) echo 'active'; ?>">
+        <li class="treeview <?php if(in_array($this->uri->segment(1, 0),array('company-list','vendor-list','core-maker-rate-list','customer-list','uom-list','grade-master-list','grade-list','rejection-type-list','pattern-maker-list','core-maker-list','sub-contractor-list','employee-list', 'user-list','iso-label-list','MRM-target','MRM-target-v2','transporter-list'))) echo 'active'; ?>">
           <a href="#">
             <i class="fa fa-cubes"></i> <span>Master</span>
             <span class="pull-right-container">
@@ -283,6 +287,8 @@
             <li <?php if($this->uri->segment(1, 0) === 'core-maker-list') echo 'class="active"'; ?>><a href="<?php echo site_url('core-maker-list') ?>"><i class="fa fa-circle-o"></i> Core Maker List</a></li>
             <li <?php if($this->uri->segment(1, 0) === 'core-maker-rate-list') echo 'class="active"'; ?>><a href="<?php echo site_url('core-maker-rate-list') ?>"><i class="fa fa-circle-o"></i> Core Maker Rate List</a></li>
             <hr />
+            <li <?php if($this->uri->segment(1, 0) === 'company-list') echo 'class="active"'; ?>><a href="<?php echo site_url('company-list') ?>"><i class="fa fa-circle-o"></i> Company Info</a></li>
+            <li <?php if($this->uri->segment(1, 0) === 'vendor-list') echo 'class="active"'; ?>><a href="<?php echo site_url('vendor-list') ?>"><i class="fa fa-circle-o"></i> Vendor Info</a></li>
             <li <?php if($this->uri->segment(1, 0) === 'customer-list') echo 'class="active"'; ?>><a href="<?php echo site_url('customer-list') ?>"><i class="fa fa-circle-o"></i> List of Customers</a></li>
             <li <?php if($this->uri->segment(1, 0) === 'transporter-list') echo 'class="active"'; ?>><a href="<?php echo site_url('transporter-list') ?>"><i class="fa fa-circle-o"></i> Transporter List</a></li>
             <li <?php if($this->uri->segment(1, 0) === 'uom-list') echo 'class="active"'; ?>><a href="<?php echo site_url('uom-list') ?>"><i class="fa fa-circle-o"></i> UOM List</a></li>

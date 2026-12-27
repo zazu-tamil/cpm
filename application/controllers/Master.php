@@ -4006,4 +4006,274 @@ class Master extends CI_Controller {
         
         $this->load->view('page/MRM-target-v2',$data); 
 	} 
+
+    public function company_list()
+    {
+        if(!$this->session->userdata('cr_logged_in')) redirect('login');
+        if((int) $this->session->userdata('cr_is_admin') !== 1) redirect('dash');
+
+        $data['js'] = 'company.inc';
+        $data['flash_success'] = $this->session->flashdata('comp_success');
+        $data['flash_error']   = $this->session->flashdata('comp_error');
+
+        $mode = $this->input->post('mode');
+        if ($mode === 'Add' || $mode === 'Edit') {
+            $is_default = $this->input->post('is_default') ? 1 : 0;
+            $code = trim((string) $this->input->post('company_code'));
+            $payload = array(
+                'company_code'   => ($code !== '') ? $code : NULL,
+                'company_name'   => trim((string) $this->input->post('company_name')),
+                'legal_name'     => trim((string) $this->input->post('legal_name')),
+                'contact_person' => trim((string) $this->input->post('contact_person')),
+                'address_line1'  => trim((string) $this->input->post('address_line1')),
+                'address_line2'  => trim((string) $this->input->post('address_line2')),
+                'area'           => trim((string) $this->input->post('area')),
+                'city'           => trim((string) $this->input->post('city')),
+                'pincode'        => trim((string) $this->input->post('pincode')),
+                'state'          => trim((string) $this->input->post('state')),
+                'state_code'     => trim((string) $this->input->post('state_code')),
+                'country'        => trim((string) ($this->input->post('country') ?: 'India')),
+                'phone'          => trim((string) $this->input->post('phone')),
+                'mobile'         => trim((string) $this->input->post('mobile')),
+                'email'          => trim((string) $this->input->post('email')),
+                'website'        => trim((string) $this->input->post('website')),
+                'gst_no'         => trim((string) $this->input->post('gst_no')),
+                'pan_no'         => trim((string) $this->input->post('pan_no')),
+                'cin_no'         => trim((string) $this->input->post('cin_no')),
+                'bank_name'      => trim((string) $this->input->post('bank_name')),
+                'branch'         => trim((string) $this->input->post('branch')),
+                'ac_holder_name' => trim((string) $this->input->post('ac_holder_name')),
+                'ac_no'          => trim((string) $this->input->post('ac_no')),
+                'ifsc_code'      => trim((string) $this->input->post('ifsc_code')),
+                'is_default'     => $is_default,
+                'status'         => $this->input->post('status') ?: 'Active',
+            );
+
+            if ($is_default === 1) {
+                $this->db->update('company_info', array('is_default' => 0));
+            }
+
+            if ($mode === 'Add') {
+                $payload['created_by'] = (int) $this->session->userdata('cr_user_id');
+                $payload['created_datetime'] = date('Y-m-d H:i:s');
+                $this->db->insert('company_info', $payload);
+                $this->session->set_flashdata('comp_success', 'Company added successfully.');
+                redirect('company-list');
+            } else {
+                $id = (int) $this->input->post('company_id');
+                $payload['updated_by'] = (int) $this->session->userdata('cr_user_id');
+                $payload['updated_datetime'] = date('Y-m-d H:i:s');
+                $this->db->where('company_id', $id);
+                $this->db->update('company_info', $payload);
+                $this->session->set_flashdata('comp_success', 'Company updated successfully.');
+                redirect('company-list/' . (int) $this->uri->segment(2, 0));
+            }
+        }
+
+        if ($mode === 'Delete') {
+            $id = (int) $this->input->post('company_id');
+            if ($id > 0) {
+                $this->db->where('company_id', $id);
+                $this->db->update('company_info', array(
+                    'status'           => 'Delete',
+                    'updated_by'       => (int) $this->session->userdata('cr_user_id'),
+                    'updated_datetime' => date('Y-m-d H:i:s'),
+                ));
+                $this->session->set_flashdata('comp_success', 'Company deleted.');
+            }
+            redirect('company-list/' . (int) $this->uri->segment(2, 0));
+        }
+
+        $srch = trim((string) $this->input->get_post('srch_key'));
+        $data['srch_key'] = $srch;
+
+        $whereSql = "status != 'Delete'";
+        $params = array();
+        if ($srch !== '') {
+            $whereSql .= " AND (company_name LIKE ? OR company_code LIKE ? OR gst_no LIKE ?)";
+            $like = '%' . $srch . '%';
+            $params = array($like, $like, $like);
+        }
+
+        $cntRow = $this->db->query("SELECT COUNT(*) AS cnt FROM company_info WHERE {$whereSql}", $params)->row_array();
+        $cnt = (int) ($cntRow['cnt'] ?? 0);
+        $data['total_records'] = $cnt;
+
+        $offset = (int) $this->uri->segment(2, 0);
+        $data['sno'] = $offset;
+        $perPage = 20;
+
+        $this->load->library('pagination');
+        $config = array(
+            'base_url'       => site_url('company-list'),
+            'total_rows'     => $cnt,
+            'per_page'       => $perPage,
+            'uri_segment'    => 2,
+            'attributes'     => array('class' => 'page-link'),
+            'full_tag_open'  => '<ul class="pagination pagination-sm no-margin pull-right">',
+            'full_tag_close' => '</ul>',
+            'num_tag_open'   => '<li class="page-item">',
+            'num_tag_close'  => '</li>',
+            'cur_tag_open'   => '<li class="page-item active"><a href="#" class="page-link">',
+            'cur_tag_close'  => '</a></li>',
+            'prev_tag_open'  => '<li class="page-item">',
+            'prev_tag_close' => '</li>',
+            'next_tag_open'  => '<li class="page-item">',
+            'next_tag_close' => '</li>',
+            'prev_link'      => 'Prev',
+            'next_link'      => 'Next',
+        );
+        $this->pagination->initialize($config);
+
+        $listParams = array_merge($params, array($offset, $perPage));
+        $data['record_list'] = $this->db->query(
+            "SELECT * FROM company_info WHERE {$whereSql} ORDER BY is_default DESC, status ASC, company_name ASC LIMIT ?, ?",
+            $listParams
+        )->result_array();
+        $data['pagination'] = $this->pagination->create_links();
+
+        $this->load->view('page/company-list', $data);
+    }
+
+    public function vendor_list()
+    {
+        if(!$this->session->userdata('cr_logged_in')) redirect('login');
+        $role = (int) $this->session->userdata('cr_is_admin');
+        if($role !== 1 && $role !== 5) redirect('dash');
+
+        $data['js'] = 'vendor.inc';
+        $data['flash_success'] = $this->session->flashdata('vend_success');
+        $data['flash_error']   = $this->session->flashdata('vend_error');
+        $data['vendor_type_opt'] = array(
+            'Raw Material'  => 'Raw Material',
+            'Consumables'   => 'Consumables',
+            'Machining'     => 'Machining',
+            'Core Material' => 'Core Material',
+            'Transport'     => 'Transport',
+            'Service'       => 'Service',
+            'Other'         => 'Other',
+        );
+
+        $mode = $this->input->post('mode');
+        if ($mode === 'Add' || $mode === 'Edit') {
+            $code = trim((string) $this->input->post('vendor_code'));
+            $payload = array(
+                'vendor_code'    => ($code !== '') ? $code : NULL,
+                'vendor_name'    => trim((string) $this->input->post('vendor_name')),
+                'vendor_type'    => trim((string) ($this->input->post('vendor_type') ?: 'Raw Material')),
+                'contact_person' => trim((string) $this->input->post('contact_person')),
+                'address_line1'  => trim((string) $this->input->post('address_line1')),
+                'address_line2'  => trim((string) $this->input->post('address_line2')),
+                'area'           => trim((string) $this->input->post('area')),
+                'city'           => trim((string) $this->input->post('city')),
+                'pincode'        => trim((string) $this->input->post('pincode')),
+                'state'          => trim((string) $this->input->post('state')),
+                'state_code'     => trim((string) $this->input->post('state_code')),
+                'country'        => trim((string) ($this->input->post('country') ?: 'India')),
+                'phone'          => trim((string) $this->input->post('phone')),
+                'mobile'         => trim((string) $this->input->post('mobile')),
+                'email'          => trim((string) $this->input->post('email')),
+                'gst_no'         => trim((string) $this->input->post('gst_no')),
+                'pan_no'         => trim((string) $this->input->post('pan_no')),
+                'msme_no'        => trim((string) $this->input->post('msme_no')),
+                'payment_terms'  => trim((string) $this->input->post('payment_terms')),
+                'credit_days'    => (int) ($this->input->post('credit_days') ?? 0),
+                'bank_name'      => trim((string) $this->input->post('bank_name')),
+                'branch'         => trim((string) $this->input->post('branch')),
+                'ac_holder_name' => trim((string) $this->input->post('ac_holder_name')),
+                'ac_no'          => trim((string) $this->input->post('ac_no')),
+                'ifsc_code'      => trim((string) $this->input->post('ifsc_code')),
+                'remarks'        => trim((string) $this->input->post('remarks')),
+                'status'         => $this->input->post('status') ?: 'Active',
+            );
+
+            if ($mode === 'Add') {
+                $payload['created_by'] = (int) $this->session->userdata('cr_user_id');
+                $payload['created_datetime'] = date('Y-m-d H:i:s');
+                $this->db->insert('vendor_info', $payload);
+                $this->session->set_flashdata('vend_success', 'Vendor added successfully.');
+                redirect('vendor-list');
+            } else {
+                $id = (int) $this->input->post('vendor_id');
+                $payload['updated_by'] = (int) $this->session->userdata('cr_user_id');
+                $payload['updated_datetime'] = date('Y-m-d H:i:s');
+                $this->db->where('vendor_id', $id);
+                $this->db->update('vendor_info', $payload);
+                $this->session->set_flashdata('vend_success', 'Vendor updated successfully.');
+                redirect('vendor-list/' . (int) $this->uri->segment(2, 0));
+            }
+        }
+
+        if ($mode === 'Delete') {
+            $id = (int) $this->input->post('vendor_id');
+            if ($id > 0) {
+                $this->db->where('vendor_id', $id);
+                $this->db->update('vendor_info', array(
+                    'status'           => 'Delete',
+                    'updated_by'       => (int) $this->session->userdata('cr_user_id'),
+                    'updated_datetime' => date('Y-m-d H:i:s'),
+                ));
+                $this->session->set_flashdata('vend_success', 'Vendor deleted.');
+            }
+            redirect('vendor-list/' . (int) $this->uri->segment(2, 0));
+        }
+
+        $srch = trim((string) $this->input->get_post('srch_key'));
+        $srchType = trim((string) $this->input->get_post('srch_type'));
+        $data['srch_key'] = $srch;
+        $data['srch_type'] = $srchType;
+
+        $whereSql = "status != 'Delete'";
+        $params = array();
+        if ($srch !== '') {
+            $whereSql .= " AND (vendor_name LIKE ? OR vendor_code LIKE ? OR gst_no LIKE ?)";
+            $like = '%' . $srch . '%';
+            $params[] = $like;
+            $params[] = $like;
+            $params[] = $like;
+        }
+        if ($srchType !== '') {
+            $whereSql .= " AND vendor_type = ?";
+            $params[] = $srchType;
+        }
+
+        $cntRow = $this->db->query("SELECT COUNT(*) AS cnt FROM vendor_info WHERE {$whereSql}", $params)->row_array();
+        $cnt = (int) ($cntRow['cnt'] ?? 0);
+        $data['total_records'] = $cnt;
+
+        $offset = (int) $this->uri->segment(2, 0);
+        $data['sno'] = $offset;
+        $perPage = 20;
+
+        $this->load->library('pagination');
+        $config = array(
+            'base_url'       => site_url('vendor-list'),
+            'total_rows'     => $cnt,
+            'per_page'       => $perPage,
+            'uri_segment'    => 2,
+            'attributes'     => array('class' => 'page-link'),
+            'full_tag_open'  => '<ul class="pagination pagination-sm no-margin pull-right">',
+            'full_tag_close' => '</ul>',
+            'num_tag_open'   => '<li class="page-item">',
+            'num_tag_close'  => '</li>',
+            'cur_tag_open'   => '<li class="page-item active"><a href="#" class="page-link">',
+            'cur_tag_close'  => '</a></li>',
+            'prev_tag_open'  => '<li class="page-item">',
+            'prev_tag_close' => '</li>',
+            'next_tag_open'  => '<li class="page-item">',
+            'next_tag_close' => '</li>',
+            'prev_link'      => 'Prev',
+            'next_link'      => 'Next',
+        );
+        $this->pagination->initialize($config);
+
+        $listParams = array_merge($params, array($offset, $perPage));
+        $data['record_list'] = $this->db->query(
+            "SELECT * FROM vendor_info WHERE {$whereSql} ORDER BY status ASC, vendor_name ASC LIMIT ?, ?",
+            $listParams
+        )->result_array();
+        $data['pagination'] = $this->pagination->create_links();
+
+        $this->load->view('page/vendor-list', $data);
+    }
 }

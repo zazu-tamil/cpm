@@ -8232,7 +8232,8 @@ class Reports extends CI_Controller {
             ifnull(c.rejection_qty,0) as rejection_qty ,
             ifnull(d.despatch_qty,0) as despatch_qty,
             (b.produced_qty - (ifnull(c.rejection_qty,0) + ifnull(d.despatch_qty,0))) as stock_qty ,
-            c.qc_info
+            c.qc_info,
+            c.qc_date
             from work_planning_info as a  
             left join (
                 select u.work_planning_id, u.melting_heat_log_id, sum(u.produced_qty) as produced_qty, max(u.item_src) as item_src
@@ -8247,7 +8248,7 @@ class Reports extends CI_Controller {
                 ) as u
                 group by u.work_planning_id, u.melting_heat_log_id
             ) as b on b.work_planning_id = a.work_planning_id
-            left join (select q.work_planning_id, q.melting_heat_log_id ,sum(q.rejection_qty) as rejection_qty , group_concat(q.qc_date,' || Qty: ' ,q.rejection_qty ) as qc_info from qc_inspection_info as q where q.`status` = 'Active' group by q.work_planning_id, q.melting_heat_log_id) as c on c.work_planning_id = a.work_planning_id and c.melting_heat_log_id = b.melting_heat_log_id 
+            left join (select q.work_planning_id, q.melting_heat_log_id ,sum(q.rejection_qty) as rejection_qty , group_concat(q.qc_date,' || Qty: ' ,q.rejection_qty ) as qc_info, group_concat(distinct case when q.qc_date is not null and q.qc_date != '0000-00-00' then date_format(q.qc_date, '%d-%b-%Y') else null end order by q.qc_date desc separator ', ') as qc_date from qc_inspection_info as q where q.`status` = 'Active' group by q.work_planning_id, q.melting_heat_log_id) as c on c.work_planning_id = a.work_planning_id and c.melting_heat_log_id = b.melting_heat_log_id 
             left join ( select  r.work_planning_id , r.melting_heat_log_id , sum(r.qty) as despatch_qty from heatcode_despatch_info as r where r.`status` = 'Active' and r.melting_heat_log_id > 0 and r.heat_code != '' and r.work_planning_id > 0 group by r.work_planning_id , r.melting_heat_log_id ) as d on d.work_planning_id = a.work_planning_id and d.melting_heat_log_id = b.melting_heat_log_id
             left join melting_heat_log_info as e on e.melting_heat_log_id = b.melting_heat_log_id
             left join pattern_info as f on f.pattern_id = a.pattern_id

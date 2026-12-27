@@ -2332,6 +2332,423 @@ class Purchase extends CI_Controller {
          
          $this->load->view('page/purchase/inward_testing_entry',$data); 
     }
+
+    private function guard_po_access()
+    {
+        if (!$this->session->userdata('cr_logged_in')) redirect('login');
+        $role = (int) $this->session->userdata('cr_is_admin');
+        if ($role !== 1 && $role !== 5) redirect('dash');
+    }
+
+    private function generate_po_no($po_date = null)
+    {
+        $ts = !empty($po_date) ? strtotime($po_date) : time();
+        $yr = (int) date('Y', $ts);
+        $mo = (int) date('n', $ts);
+        $fy = ($mo >= 4)
+            ? (substr((string) $yr, 2) . '-' . substr((string) ($yr + 1), 2))
+            : (substr((string) ($yr - 1), 2) . '-' . substr((string) $yr, 2));
+        $prefix = 'PO/' . $fy . '/';
+        $row = $this->db->query(
+            "SELECT po_no FROM vendor_po_info WHERE po_no LIKE ? ORDER BY vendor_po_id DESC LIMIT 1",
+            array($prefix . '%')
+        )->row_array();
+        $next = 1;
+        if (!empty($row['po_no'])) {
+            $parts = explode('/', $row['po_no']);
+            $lastNum = (int) end($parts);
+            $next = $lastNum + 1;
+        }
+        return $prefix . str_pad((string) $next, 4, '0', STR_PAD_LEFT);
+    }
+
+    private function load_vendor_po_form_data()
+    {
+        $companies = $this->db->query("SELECT * FROM company_info WHERE status = 'Active' ORDER BY is_default DESC, company_name ASC")->result_array();
+        $vendors   = $this->db->query("SELECT * FROM vendor_info WHERE status = 'Active' ORDER BY vendor_name ASC")->result_array();
+        $items     = $this->db->query("SELECT pur_item_id, item_name FROM pur_item_info WHERE status = 'Active' ORDER BY item_name ASC")->result_array();
+        $uoms      = $this->db->query("SELECT uom_id, uom_name FROM uom_info WHERE status = 'Active' ORDER BY uom_name ASC")->result_array();
+
+        return array(
+            'companies' => $companies,
+            'vendors'   => $vendors,
+            'items'     => $items,
+            'uoms'      => $uoms,
+            'js'        => 'vendor-po.inc',
+        );
+    }
+
+    private function save_vendor_po($edit_id = 0)
+    {
+        $po_date    = $this->input->post('po_date') ?: date('Y-m-d');
+        $company_id = (int) $this->input->post('company_id');
+        $vendor_id  = (int) $this->input->post('vendor_id');
+        $tax_type   = $this->input->post('tax_type') ?: 'CGST_SGST';
+        if (!in_array($tax_type, array('CGST_SGST', 'IGST', 'NONE'), true)) {
+            $tax_type = 'CGST_SGST';
+        }
+
+        $pur_item_ids  = (array) $this->input->post('pur_item_id');
+        $item_descs    = (array) $this->input->post('item_desc');
+        $hsn_codes     = (array) $this->input->post('hsn_code');
+        $uom_ids       = (array) $this->input->post('uom_id');
+        $qtys          = (array) $this->input->post('qty');
+        $rates         = (array) $this->input->post('rate');
+        $disc_pcts     = (array) $this->input->post('discount_pct');
+        $gst_pcts      = (array) $this->input->post('gst_pct');
+
+        $lines = array();
+        $subtotal = 0.0;
+        $discount_tot = 0.0;
+        $tax_tot = 0.0;
+
+        $rowCount = max(count($pur_item_ids), count($item_descs), count($qtys));
+        for ($i = 0; $i < $rowCount; $i++) {
+            $pid  = (int) ($pur_item_ids[$i] ?? 0);
+            $desc = trim((string) ($item_descs[$i] ?? ''));
+            $qty  = (float) ($qtys[$i] ?? 0);
+            if ($desc === '' || $qty <= 0) continue;
+
+            $rate     = max(0, (float) ($rates[$i] ?? 0));
+            $discPct  = max(0, min(100, (float) ($disc_pcts[$i] ?? 0)));
+            $gstPct   = ($tax_type === 'NONE') ? 0.0 : max(0, (float) ($gst_pcts[$i] ?? 0));
+            $gross    = round($qty * $rate, 2);
+            $discAmt  = round($gross * ($discPct / 100), 2);
+            $taxable  = round($gross - $discAmt, 2);
+            $taxAmt   = round($taxable * ($gstPct / 100), 2);
+            $lineTot  = round($taxable + $taxAmt, 2);
+
+            $subtotal     += $gross;
+            $discount_tot += $discAmt;
+            $tax_tot      += $taxAmt;
+
+            $lines[] = array(
+                'pur_item_id'  => ($pid > 0) ? $pid : NULL,
+                'item_desc'    => $desc,
+                'hsn_code'     => trim((string) ($hsn_codes[$i] ?? '')),
+                'uom_id'       => !empty($uom_ids[$i]) ? (int) $uom_ids[$i] : NULL,
+                'qty'          => $qty,
+                'rate'         => $rate,
+                'discount_pct' => $discPct,
+                'taxable_amt'  => $taxable,
+                'gst_pct'      => $gstPct,
+                'tax_amt'      => $taxAmt,
+                'line_total'   => $lineTot,
+                'status'       => 'Active',
+            );
+        }
+
+        if ($company_id <= 0 || $vendor_id <= 0 || empty($lines)) {
+            $this->session->set_flashdata('vpo_error', 'Please select Company, Vendor, and add at least one line with Description and Qty > 0.');
+            return false;
+        }
+
+        $cgst = ($tax_type === 'CGST_SGST') ? round($tax_tot / 2, 2) : 0.00;
+        $sgst = ($tax_type === 'CGST_SGST') ? round($tax_tot - $cgst, 2) : 0.00;
+        $igst = ($tax_type === 'IGST') ? round($tax_tot, 2) : 0.00;
+        $freight = max(0, (float) ($this->input->post('freight_amt') ?? 0));
+        $rawTotal = ($subtotal - $discount_tot) + $cgst + $sgst + $igst + $freight;
+        $grand = round($rawTotal);
+        $roundOff = round($grand - $rawTotal, 2);
+
+        $po_no = trim((string) $this->input->post('po_no'));
+        if ($po_no === '') {
+            $po_no = $this->generate_po_no($po_date);
+        }
+
+        $header = array(
+            'po_no'            => $po_no,
+            'po_date'          => $po_date,
+            'company_id'       => $company_id,
+            'vendor_id'        => $vendor_id,
+            'quote_ref_no'     => trim((string) $this->input->post('quote_ref_no')),
+            'quote_date'       => !empty($this->input->post('quote_date')) ? $this->input->post('quote_date') : NULL,
+            'delivery_date'    => !empty($this->input->post('delivery_date')) ? $this->input->post('delivery_date') : NULL,
+            'delivery_address' => trim((string) $this->input->post('delivery_address')),
+            'payment_terms'    => trim((string) $this->input->post('payment_terms')),
+            'transport_mode'   => trim((string) $this->input->post('transport_mode')),
+            'tax_type'         => $tax_type,
+            'subtotal'         => round($subtotal, 2),
+            'discount_amt'     => round($discount_tot, 2),
+            'cgst_amt'         => $cgst,
+            'sgst_amt'         => $sgst,
+            'igst_amt'         => $igst,
+            'freight_amt'      => $freight,
+            'round_off'        => $roundOff,
+            'grand_total'      => $grand,
+            'terms_conditions' => trim((string) $this->input->post('terms_conditions')),
+            'remarks'          => trim((string) $this->input->post('remarks')),
+            'status'           => $this->input->post('status') ?: 'Open',
+        );
+
+        $this->db->trans_start();
+        if ($edit_id > 0) {
+            $header['updated_by'] = (int) $this->session->userdata('cr_user_id');
+            $header['updated_datetime'] = date('Y-m-d H:i:s');
+            $this->db->where('vendor_po_id', $edit_id);
+            $this->db->update('vendor_po_info', $header);
+
+            $this->db->where('vendor_po_id', $edit_id);
+            $this->db->update('vendor_po_item_info', array('status' => 'Delete'));
+            $po_id = $edit_id;
+        } else {
+            $header['created_by'] = (int) $this->session->userdata('cr_user_id');
+            $header['created_datetime'] = date('Y-m-d H:i:s');
+            $this->db->insert('vendor_po_info', $header);
+            $po_id = (int) $this->db->insert_id();
+        }
+
+        foreach ($lines as $ln) {
+            $ln['vendor_po_id'] = $po_id;
+            $this->db->insert('vendor_po_item_info', $ln);
+        }
+        $this->db->trans_complete();
+
+        if ($this->db->trans_status() === FALSE) {
+            $this->session->set_flashdata('vpo_error', 'Database error while saving PO. Please check PO No is unique.');
+            return false;
+        }
+        return $po_id;
+    }
+
+    public function vendor_po_entry()
+    {
+        $this->guard_po_access();
+        if ($this->input->post('btn_save')) {
+            $saved_id = $this->save_vendor_po(0);
+            if ($saved_id) {
+                $this->session->set_flashdata('vpo_success', 'Vendor PO created successfully.');
+                redirect('vendor-po-list');
+            }
+        }
+
+        $data = $this->load_vendor_po_form_data();
+        $data['mode'] = 'Add';
+        $data['po'] = array(
+            'vendor_po_id'     => 0,
+            'po_no'            => $this->generate_po_no(date('Y-m-d')),
+            'po_date'          => date('Y-m-d'),
+            'company_id'       => !empty($data['companies']) ? (int) $data['companies'][0]['company_id'] : 0,
+            'vendor_id'        => 0,
+            'quote_ref_no'     => '',
+            'quote_date'       => '',
+            'delivery_date'    => '',
+            'delivery_address' => '',
+            'payment_terms'    => '',
+            'transport_mode'   => '',
+            'tax_type'         => 'CGST_SGST',
+            'freight_amt'      => 0,
+            'terms_conditions' => "1. Goods must conform to agreed quality specifications.\n2. Mention PO Number on all invoices and delivery challans.\n3. Rejected material will be returned at supplier's cost.",
+            'remarks'          => '',
+            'status'           => 'Open',
+        );
+        $data['po_items'] = array();
+        $data['flash_error'] = $this->session->flashdata('vpo_error');
+
+        $this->load->view('page/purchase/vendor-po-form', $data);
+    }
+
+    public function vendor_po_edit($po_id = 0)
+    {
+        $this->guard_po_access();
+        $po_id = (int) $po_id;
+        $po = $this->db->query("SELECT * FROM vendor_po_info WHERE vendor_po_id = ? AND status != 'Delete'", array($po_id))->row_array();
+        if (empty($po)) {
+            $this->session->set_flashdata('vpo_error', 'Vendor PO not found.');
+            redirect('vendor-po-list');
+        }
+
+        if ($this->input->post('btn_save')) {
+            $saved_id = $this->save_vendor_po($po_id);
+            if ($saved_id) {
+                $this->session->set_flashdata('vpo_success', 'Vendor PO updated successfully.');
+                redirect('vendor-po-list');
+            }
+        }
+
+        $data = $this->load_vendor_po_form_data();
+        $data['mode'] = 'Edit';
+        $data['po'] = $po;
+        $data['po_items'] = $this->db->query(
+            "SELECT * FROM vendor_po_item_info WHERE vendor_po_id = ? AND status = 'Active' ORDER BY vendor_po_item_id ASC",
+            array($po_id)
+        )->result_array();
+        $data['flash_error'] = $this->session->flashdata('vpo_error');
+
+        $this->load->view('page/purchase/vendor-po-form', $data);
+    }
+
+    public function vendor_po_list()
+    {
+        $this->guard_po_access();
+        $data['flash_success'] = $this->session->flashdata('vpo_success');
+        $data['flash_error']   = $this->session->flashdata('vpo_error');
+
+        $from   = trim((string) $this->input->get_post('srch_from_date'));
+        $to     = trim((string) $this->input->get_post('srch_to_date'));
+        $vendor = (int) $this->input->get_post('srch_vendor_id');
+        $po_no  = trim((string) $this->input->get_post('srch_po_no'));
+        $status = trim((string) $this->input->get_post('srch_status'));
+
+        $data['srch_from_date'] = $from;
+        $data['srch_to_date']   = $to;
+        $data['srch_vendor_id'] = $vendor;
+        $data['srch_po_no']     = $po_no;
+        $data['srch_status']    = $status;
+
+        $where = "a.status != 'Delete'";
+        $params = array();
+        if ($from !== '' && $to !== '') {
+            $where .= " AND a.po_date BETWEEN ? AND ?";
+            $params[] = $from;
+            $params[] = $to;
+        }
+        if ($vendor > 0) {
+            $where .= " AND a.vendor_id = ?";
+            $params[] = $vendor;
+        }
+        if ($po_no !== '') {
+            $where .= " AND a.po_no LIKE ?";
+            $params[] = '%' . $po_no . '%';
+        }
+        if ($status !== '') {
+            $where .= " AND a.status = ?";
+            $params[] = $status;
+        }
+
+        $cntRow = $this->db->query("SELECT COUNT(*) AS cnt FROM vendor_po_info AS a WHERE {$where}", $params)->row_array();
+        $cnt = (int) ($cntRow['cnt'] ?? 0);
+        $data['total_records'] = $cnt;
+
+        $offset = (int) $this->uri->segment(2, 0);
+        $data['sno'] = $offset;
+        $perPage = 20;
+
+        $this->load->library('pagination');
+        $config = array(
+            'base_url'       => site_url('vendor-po-list'),
+            'total_rows'     => $cnt,
+            'per_page'       => $perPage,
+            'uri_segment'    => 2,
+            'attributes'     => array('class' => 'page-link'),
+            'full_tag_open'  => '<ul class="pagination pagination-sm no-margin pull-right">',
+            'full_tag_close' => '</ul>',
+            'num_tag_open'   => '<li class="page-item">',
+            'num_tag_close'  => '</li>',
+            'cur_tag_open'   => '<li class="page-item active"><a href="#" class="page-link">',
+            'cur_tag_close'  => '</a></li>',
+            'prev_tag_open'  => '<li class="page-item">',
+            'prev_tag_close' => '</li>',
+            'next_tag_open'  => '<li class="page-item">',
+            'next_tag_close' => '</li>',
+            'prev_link'      => 'Prev',
+            'next_link'      => 'Next',
+        );
+        $this->pagination->initialize($config);
+
+        $listParams = array_merge($params, array($offset, $perPage));
+        $data['record_list'] = $this->db->query("
+            SELECT
+                a.*,
+                v.vendor_name,
+                c.company_name,
+                (SELECT COUNT(*) FROM vendor_po_item_info pi WHERE pi.vendor_po_id = a.vendor_po_id AND pi.status = 'Active') AS item_count
+            FROM vendor_po_info AS a
+            LEFT JOIN vendor_info AS v ON v.vendor_id = a.vendor_id
+            LEFT JOIN company_info AS c ON c.company_id = a.company_id
+            WHERE {$where}
+            ORDER BY a.po_date DESC, a.vendor_po_id DESC
+            LIMIT ?, ?
+        ", $listParams)->result_array();
+        $data['pagination'] = $this->pagination->create_links();
+        $data['vendors'] = $this->db->query("SELECT vendor_id, vendor_name FROM vendor_info WHERE status = 'Active' ORDER BY vendor_name ASC")->result_array();
+
+        $this->load->view('page/purchase/vendor-po-list', $data);
+    }
+
+    public function vendor_po_delete()
+    {
+        $this->guard_po_access();
+        $po_id = (int) $this->input->post('vendor_po_id');
+        if ($po_id > 0) {
+            $this->db->where('vendor_po_id', $po_id);
+            $this->db->update('vendor_po_info', array(
+                'status'           => 'Delete',
+                'updated_by'       => (int) $this->session->userdata('cr_user_id'),
+                'updated_datetime' => date('Y-m-d H:i:s'),
+            ));
+            $this->db->where('vendor_po_id', $po_id);
+            $this->db->update('vendor_po_item_info', array('status' => 'Delete'));
+            $this->session->set_flashdata('vpo_success', 'Vendor PO deleted successfully.');
+        }
+        redirect('vendor-po-list');
+    }
+
+    public function print_vendor_po($po_id = 0)
+    {
+        $this->guard_po_access();
+        $po_id = (int) $po_id;
+        $po = $this->db->query("SELECT * FROM vendor_po_info WHERE vendor_po_id = ? AND status != 'Delete'", array($po_id))->row_array();
+        if (empty($po)) {
+            show_404();
+        }
+        $data['po'] = $po;
+        $data['company'] = $this->db->query("SELECT * FROM company_info WHERE company_id = ?", array((int) $po['company_id']))->row_array();
+        $data['vendor']  = $this->db->query("SELECT * FROM vendor_info WHERE vendor_id = ?", array((int) $po['vendor_id']))->row_array();
+        $data['items']   = $this->db->query("
+            SELECT pi.*, itm.item_name, u.uom_name
+            FROM vendor_po_item_info AS pi
+            LEFT JOIN pur_item_info AS itm ON itm.pur_item_id = pi.pur_item_id
+            LEFT JOIN uom_info AS u ON u.uom_id = pi.uom_id
+            WHERE pi.vendor_po_id = ? AND pi.status = 'Active'
+            ORDER BY pi.vendor_po_item_id ASC
+        ", array($po_id))->result_array();
+        $data['amount_words'] = $this->amount_in_words_inr((float) $po['grand_total']);
+
+        $this->load->view('page/purchase/print-vendor-po', $data);
+    }
+
+    private function amount_in_words_inr($number)
+    {
+        $no = floor($number);
+        $decimal = round(($number - $no) * 100);
+        $words = array(
+            0 => '', 1 => 'One', 2 => 'Two', 3 => 'Three', 4 => 'Four', 5 => 'Five',
+            6 => 'Six', 7 => 'Seven', 8 => 'Eight', 9 => 'Nine', 10 => 'Ten',
+            11 => 'Eleven', 12 => 'Twelve', 13 => 'Thirteen', 14 => 'Fourteen',
+            15 => 'Fifteen', 16 => 'Sixteen', 17 => 'Seventeen', 18 => 'Eighteen',
+            19 => 'Nineteen', 20 => 'Twenty', 30 => 'Thirty', 40 => 'Forty',
+            50 => 'Fifty', 60 => 'Sixty', 70 => 'Seventy', 80 => 'Eighty', 90 => 'Ninety',
+        );
+        $digits = array('', 'Hundred', 'Thousand', 'Lakh', 'Crore');
+        $str = array();
+        $i = 0;
+        $digits_len = strlen((string) $no);
+        while ($i < $digits_len) {
+            $divider = ($i === 2) ? 10 : 100;
+            $chunk = $no % $divider;
+            $no = (int) floor($no / $divider);
+            $i += ($divider === 10) ? 1 : 2;
+            if ($chunk) {
+                $plural = (($counter = count($str)) && $chunk > 9) ? 's' : '';
+                $hundred = ($counter === 1 && !empty($str[0])) ? ' and ' : '';
+                $str[] = ($chunk < 21)
+                    ? $words[$chunk] . ' ' . $digits[$counter] . $plural . ' ' . $hundred
+                    : $words[(int) (floor($chunk / 10) * 10)] . ' ' . $words[$chunk % 10] . ' ' . $digits[$counter] . $plural . ' ' . $hundred;
+            } else {
+                $str[] = null;
+            }
+        }
+        $rupees = trim(preg_replace('/\s+/', ' ', implode('', array_reverse($str))));
+        $paise = '';
+        if ($decimal > 0) {
+            $pWords = ($decimal < 21)
+                ? $words[$decimal]
+                : $words[(int) (floor($decimal / 10) * 10)] . ' ' . $words[$decimal % 10];
+            $paise = ' and ' . trim($pWords) . ' Paise';
+        }
+        return ($rupees !== '' ? $rupees : 'Zero') . ' Rupees' . $paise . ' Only';
+    }
     
     
     
