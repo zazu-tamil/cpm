@@ -1,7 +1,7 @@
 <?php  include_once(VIEWPATH . '/inc/header.php'); ?>
 < 
  <section class="content-header">
-  <h1>Rejection Type Summary Report</h1>
+  <h1>Fettling Production Log Sheet</h1>
   <ol class="breadcrumb">
     <li><a href="#"><i class="fa fa-book"></i> Report</a></li> 
     <li><a href="#"><i class="fa fa-book"></i> Rejection Report</a></li> 
@@ -68,7 +68,7 @@
             echo "</pre>";*/
             ?>
             <div class="box-header with-border">
-              <h3 class="box-title text-white">Rejection Breakup Summary Report : <span><i> [ <?php echo $srch_from_date ?> to <?php echo $srch_to_date ?> ]</i></span></h3> 
+              <h3 class="box-title text-white">Fettling Production Log Sheet : <span><i> [ <?php echo $srch_from_date ?> to <?php echo $srch_to_date ?> ]</i></span></h3> 
             </div>
             <div class="box-body table-responsive ">  
                 <?php  if(!empty($rej_summary)) { ?>   
@@ -225,6 +225,59 @@
                                     <td><?php if(isset($operator[$date][$shift])) echo $operator[$date][$shift]['factory_manager']; ?></td> 
                                 </tr>
                             </table>
+                            </td>
+                        </tr>
+                        <tr>
+                            <td colspan="51" class="no-padding no-border">
+                                <table class="table table-bordered table-condensed" style="font-size: 12px; margin-bottom: 8px;">
+                                    <thead>
+                                        <tr style="background:#f4f4f4;">
+                                            <th colspan="6"><i class="fa fa-wrench"></i> Fettling Breakdown Log</th>
+                                        </tr>
+                                        <tr>
+                                            <th style="width:40px;" class="text-center">#</th>
+                                            <th style="width:28%;">Breakdown Type</th>
+                                            <th style="width:10%;" class="text-center">Time From</th>
+                                            <th style="width:10%;" class="text-center">Time To</th>
+                                            <th style="width:10%;" class="text-right">Mins</th>
+                                            <th>Reason / Remarks</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <?php
+                                        $ft_bd_list = isset($fettling_breakdowns[$date][$shift]) ? $fettling_breakdowns[$date][$shift] : array();
+                                        if (empty($ft_bd_list)) {
+                                        ?>
+                                            <tr><td colspan="6" class="text-center text-muted">No Fettling Breakdown</td></tr>
+                                        <?php } else {
+                                            $ft_sno = 1;
+                                            $ft_tot_mins = 0;
+                                            foreach ($ft_bd_list as $fbd) {
+                                                $fm = (int) ($fbd['duration_mins'] ?? 0);
+                                                $ft_tot_mins += $fm;
+                                        ?>
+                                            <tr>
+                                                <td class="text-center"><?php echo $ft_sno++; ?></td>
+                                                <td>
+                                                    <?php echo html_escape($fbd['breakdown_type_name']); ?>
+                                                    <?php if (!empty($fbd['breakdown_code'])) { ?>
+                                                        <small class="text-muted">(<?php echo html_escape($fbd['breakdown_code']); ?>)</small>
+                                                    <?php } ?>
+                                                </td>
+                                                <td class="text-center"><?php echo html_escape(substr((string) ($fbd['time_from'] ?? ''), 0, 5)); ?></td>
+                                                <td class="text-center"><?php echo html_escape(substr((string) ($fbd['time_to'] ?? ''), 0, 5)); ?></td>
+                                                <td class="text-right"><?php echo $fm; ?></td>
+                                                <td><?php echo html_escape($fbd['remarks'] ?? ''); ?></td>
+                                            </tr>
+                                        <?php } ?>
+                                            <tr style="background:#fafafa;">
+                                                <th colspan="4" class="text-right">Total Breakdown Downtime</th>
+                                                <th class="text-right"><?php echo $ft_tot_mins; ?> mins</th>
+                                                <th></th>
+                                            </tr>
+                                        <?php } ?>
+                                    </tbody>
+                                </table>
                             </td>
                         </tr>
                         <tr>

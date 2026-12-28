@@ -222,6 +222,59 @@
                             </td>
                         </tr>
                         <tr>
+                            <td colspan="51" class="no-padding no-border">
+                                <table class="table table-bordered table-condensed" style="font-size: 11px; margin-bottom: 6px;">
+                                    <thead>
+                                        <tr style="background:#f4f4f4;">
+                                            <th colspan="6">Fettling Breakdown Log</th>
+                                        </tr>
+                                        <tr>
+                                            <th style="width:36px;" class="text-center">#</th>
+                                            <th style="width:28%;">Breakdown Type</th>
+                                            <th style="width:10%;" class="text-center">Time From</th>
+                                            <th style="width:10%;" class="text-center">Time To</th>
+                                            <th style="width:10%;" class="text-right">Mins</th>
+                                            <th>Reason / Remarks</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <?php
+                                        $ft_bd_list = isset($fettling_breakdowns[$date][$shift]) ? $fettling_breakdowns[$date][$shift] : array();
+                                        if (empty($ft_bd_list)) {
+                                        ?>
+                                            <tr><td colspan="6" class="text-center">No Fettling Breakdown</td></tr>
+                                        <?php } else {
+                                            $ft_sno = 1;
+                                            $ft_tot_mins = 0;
+                                            foreach ($ft_bd_list as $fbd) {
+                                                $fm = (int) ($fbd['duration_mins'] ?? 0);
+                                                $ft_tot_mins += $fm;
+                                        ?>
+                                            <tr>
+                                                <td class="text-center"><?php echo $ft_sno++; ?></td>
+                                                <td>
+                                                    <?php echo html_escape($fbd['breakdown_type_name']); ?>
+                                                    <?php if (!empty($fbd['breakdown_code'])) { ?>
+                                                        (<?php echo html_escape($fbd['breakdown_code']); ?>)
+                                                    <?php } ?>
+                                                </td>
+                                                <td class="text-center"><?php echo html_escape(substr((string) ($fbd['time_from'] ?? ''), 0, 5)); ?></td>
+                                                <td class="text-center"><?php echo html_escape(substr((string) ($fbd['time_to'] ?? ''), 0, 5)); ?></td>
+                                                <td class="text-right"><?php echo $fm; ?></td>
+                                                <td><?php echo html_escape($fbd['remarks'] ?? ''); ?></td>
+                                            </tr>
+                                        <?php } ?>
+                                            <tr>
+                                                <th colspan="4" class="text-right">Total Breakdown Downtime</th>
+                                                <th class="text-right"><?php echo $ft_tot_mins; ?> mins</th>
+                                                <th></th>
+                                            </tr>
+                                        <?php } ?>
+                                    </tbody>
+                                </table>
+                            </td>
+                        </tr>
+                        <tr>
                             <td colspan="20"> <b>Prepared By</b></td>
                             <td colspan="20"> <b>Approved By </b></td>
                             <td colspan="20" style="text-align: left;"> 

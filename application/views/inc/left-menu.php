@@ -250,7 +250,7 @@
              <li <?php if($this->uri->segment(1, 0) === 'heatcode-wise-rejection-report') echo 'class="active"'; ?>><a href="<?php echo site_url('heatcode-wise-rejection-report') ?>"><i class="fa fa-circle-o"></i>Heatcode Wise Rejection</a></li>                  
              <li <?php if($this->uri->segment(1, 0) === 'heatcode-wise-production-report') echo 'class="active"'; ?>><a href="<?php echo site_url('heatcode-wise-production-report') ?>"><i class="fa fa-circle-o"></i>HC Wise Prod & Rejection</a></li>                  
              <li <?php if($this->uri->segment(1, 0) === 'date-wise-rejection-report') echo 'class="active"'; ?>><a href="<?php echo site_url('date-wise-rejection-report') ?>"><i class="fa fa-circle-o"></i> Date Wise Rejection</a></li>
-             <li <?php if($this->uri->segment(1, 0) === 'rejection-summary-report') echo 'class="active"'; ?>><a href="<?php echo site_url('rejection-summary-report') ?>"><i class="fa fa-circle-o"></i> Rejection Type Wise Summary</a></li>
+             <li <?php if($this->uri->segment(1, 0) === 'rejection-summary-report') echo 'class="active"'; ?>><a href="<?php echo site_url('rejection-summary-report') ?>"><i class="fa fa-circle-o"></i> Fettling Production Log </a></li>
              <li <?php if($this->uri->segment(1, 0) === 'customer-wise-rejection-report-v2') echo 'class="active"'; ?>><a href="<?php echo site_url('customer-wise-rejection-report-v2') ?>"><i class="fa fa-circle-o"></i> Internal Rejection</a></li>
             <hr />
             <?php } ?> 

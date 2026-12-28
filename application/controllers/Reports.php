@@ -5235,6 +5235,29 @@ class Reports extends CI_Controller {
             //$data['record_list'][] = $row;       
         }
         
+        $data['fettling_breakdowns'] = array();
+        $bdRows = $this->db->query("
+            SELECT
+                DATE_FORMAT(bl.breakdown_date, '%d-%m-%Y') AS m_date,
+                COALESCE(NULLIF(bl.shift, ''), 'Unspecified') AS shift,
+                COALESCE(bt.breakdown_type_name, 'Unspecified') AS breakdown_type_name,
+                COALESCE(bt.breakdown_code, '') AS breakdown_code,
+                bl.time_from,
+                bl.time_to,
+                bl.duration_mins,
+                bl.remarks
+            FROM breakdown_log_info AS bl
+            LEFT JOIN breakdown_type_info AS bt ON bt.breakdown_type_id = bl.breakdown_type_id
+            WHERE bl.department = 'Fettling'
+              AND bl.status = 'Active'
+              AND bl.breakdown_date BETWEEN ? AND ?
+            ORDER BY bl.breakdown_date ASC, bl.time_from ASC, bl.breakdown_log_id ASC
+        ", array($srch_from_date, $srch_to_date))->result_array();
+
+        foreach ($bdRows as $br) {
+            $data['fettling_breakdowns'][$br['m_date']][$br['shift']][] = $br;
+        }
+
         if($this->input->post('btn_print') == 'print') {
             
           $sql ="select 
